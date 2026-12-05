@@ -632,6 +632,192 @@ const N6_J = nivel({
 });
 
 
+// ===================== Mundo 7: El Bosque Hueco (v215) =====================
+// Bajo el mar, las raíces del mundo: un bosque al revés, a oscuras, donde los hongos dan la luz. Las setas saltarinas
+// («H») te lanzan al pisarlas (con saltar apretado, el doble de alto). Hongos que sueltan esporas, gusanos que viajan
+// bajo tierra y asoman donde estás, raíces en urnas y arañas.
+
+const N7_1 = nivel({
+    id: "7-1", mundo: 7, numero: 1, nombre: "Las raíces colgantes", tiempo: 300, ancho: 190,
+    consejo: "Las setas te lanzan solas al pisarlas. Mantén saltar apretado y subirás el doble. Los hongos sueltan esporas hacia arriba: pásales por al lado.",
+    huecos: [[42, 5], [136, 4]],
+    piezas: [
+        techo(0, 190, 1),
+        bloque(20, 7, 2, 6, "#"),                                       // una pared de raíces: solo se pasa con la seta
+        bloque(47, 6, 3, 1, "="),                                       // una repisa alta sobre el pozo de setas
+        bloque(56, 9, 3, 1, "="),
+        bloque(100, 4, 4, 9, "#"), escondite(101, 11, 2, 2, 100),       // el tronco hueco (y algo adentro)
+        bloque(124, 4, 4, 1, "="),                                      // una repisa en lo alto del bosquecillo
+        escalera(160, 4), bloque(164, 9, 4, 4, "#"), escalera(168, 4, true),
+    ],
+    filas: {
+        3: { 125: "R", 126: "oo" },
+        5: { 18: "ooo", 48: "R", 97: "o", 150: "v" },
+        7: { 72: "v", 97: "o" },
+        8: { 57: "ooo" },
+        9: { 8: "?!?", 112: "B?B", 152: "?*?" },
+        12: { 3: "S", 6: "T", 17: "H", 26: "T", 30: "f", 52: "T", 60: "f", 66: "m", 84: "C", 90: "T", 97: "H", 102: "R",
+              110: "p", 118: "T", 122: "H", 130: "f", 146: "m", 156: "T", 175: "p", 178: "T", 182: "F" },
+        14: { 42: "HHHHH" },                                           // el fondo del pozo: un colchón de setas
+        1: { 110: "r" },
+    },
+});
+
+const N7_2 = nivel({
+    id: "7-2", mundo: 7, numero: 2, nombre: "Las setas gigantes", tiempo: 330, ancho: 200,
+    consejo: "Sobre el abismo, de seta en seta: no te quedes quieto, cada una te lanza otra vez. Las rocas lisas son para descansar.",
+    huecos: [[18, 44], [104, 30]],
+    piezas: [
+        columna(21, 10), columna(27, 8), columna(33, 11), columna(38, 9),   // las columnas del abismo (las de arriba son setas)
+        columna(44, 10), columna(49, 7), columna(55, 9),
+        bloque(41, 3, 3, 1, "="),                                       // una repisa en lo alto, sobre las setas
+        bloque(80, 6, 20, 7, "#"), escondite(81, 11, 3, 2, 80),         // la meseta (con un cuarto a ras del suelo)
+        bloque(106, 10, 3, 1, "="), bloque(114, 6, 3, 1, "="), bloque(121, 8, 3, 1, "="), bloque(127, 9, 3, 1, "="),
+        bloque(118, 2, 2, 1, "="),
+        escalera(170, 4), bloque(174, 9, 4, 4, "#"),
+    ],
+    filas: {
+        1: { 118: "R" },
+        2: { 42: "R" },
+        4: { 26: "ooo", 48: "ooo" },
+        5: { 36: "v", 55: "v", 86: "f", 90: "C", 93: "f", 115: "ooo" },
+        6: { 118: "v" },
+        7: { 49: "HH" }, 8: { 27: "HH" }, 9: { 38: "HH" }, 10: { 21: "HH" },
+        12: { 3: "S", 7: "T", 64: "T", 70: "f", 72: "m", 77: "H", 83: "R", 100: "T", 140: "C", 145: "p", 150: "f", 156: "z", 160: "m",
+              166: "T", 186: "T", 192: "F" },
+        14: { 109: "HHHH", 125: "HHHHH" },
+    },
+});
+
+const N7_3 = nivel({
+    id: "7-3", mundo: 7, numero: 3, nombre: "El corazón del bosque", tiempo: 340, ancho: 200,
+    consejo: "Sobre las espinas, salta de seta en seta sin parar. Ojo con lo que cuelga del techo.",
+    huecos: [[58, 6]],
+    piezas: [
+        techo(0, 150, 3), techo(150, 50, 1),
+        bloque(18, 6, 3, 1, "="),                                       // una repisa sobre la primera seta
+        bloque(84, 12, 42, 1, "^"),                                     // un colchón de espinas…
+        ...[86, 90, 94, 98, 102, 110, 114, 118, 122].map((c) => bloque(c, 12, 1, 1, "H")),   // …con setas para cruzarlo
+        bloque(104, 9, 4, 1, "="),                                      // un descanso sobre las espinas
+        bloque(99, 6, 2, 1, "="),
+        bloque(160, 5, 3, 8, "#"), escondite(161, 11, 2, 2, 160),       // la raíz madre (hueca por dentro)
+        escalera(176, 3), bloque(179, 10, 3, 3, "#"),
+    ],
+    filas: {
+        3: { 30: "r", 52: "r", 112: "r" },
+        5: { 19: "R", 99: "R" },
+        6: { 75: "v" },
+        8: { 105: "ooo" },
+        9: { 9: "?!?", 70: "?B?", 135: "?*?" },
+        12: { 3: "S", 7: "T", 16: "H", 25: "m", 35: "z", 45: "m", 58: "DDDDDD", 66: "f", 70: "C", 78: "T",
+              130: "C", 138: "f", 140: "m", 150: "z", 157: "H", 162: "R",
+              170: "T", 175: "m", 185: "f", 192: "F", 196: "T" },
+    },
+});
+
+const N7_J = nivel({
+    id: "7-J", mundo: 7, numero: 4, nombre: "El Árbol Hueco", tiempo: 280, ancho: 62,
+    jefe: "arbol", arena: [30, 61],
+    piezas: [techo(0, 62, 1)],
+    filas: {
+        9: { 11: "B!B", 36: "---", 44: "---" },
+        11: { 4: "ooo", 17: "ooo" },
+        12: { 3: "S", 8: "T", 22: "T", 24: "C", 28: "T", 52: "b", 58: "F" },
+    },
+});
+
+
+// ===================== Mundo 8: El Corazón del Abismo (v215) =====================
+// El fondo de todo. Casi no hay luz: los puentes de luz («L») solo son firmes cerca de tu farol (de lejos se ve
+// su contorno). Los espejos negros (espejos: [[c1, f1, c2, f2]] = dónde quedan los pies en cada uno) te llevan
+// de uno al otro. Acólitos, canes, sabuesos y las sacerdotisas veladas («Y»).
+
+const N8_1 = nivel({
+    id: "8-1", mundo: 8, numero: 1, nombre: "La escalera de las Sombras", tiempo: 300, ancho: 190,
+    consejo: "Los puentes de luz solo existen cerca de tu farol: de lejos ves su contorno. Confía y camina.",
+    huecos: [[20, 8], [34, 14], [76, 30], [116, 22]],
+    piezas: [
+        bloque(140, 7, 4, 6, "#"), escondite(141, 11, 2, 2, 140),       // una roca con un hueco escondido
+        escalera(166, 3), bloque(169, 10, 4, 3, "#"),
+    ],
+    filas: {
+        2: { 133: "R" },
+        3: { 132: "LL" },
+        5: { 128: "LL" },
+        6: { 130: "Y" },
+        7: { 24: "R", 100: "Y", 124: "LL" },
+        8: { 23: "LLL", 60: "Y", 88: "oo", 120: "LL" },
+        9: { 9: "?!?", 40: "L", 155: "?*?" },
+        10: { 27: "LL", 44: "L", 85: "LLL", 90: "LL", 102: "LL", 117: "LLL" },
+        11: { 36: "L", 52: "ooo" },
+        12: { 3: "S", 6: "T", 18: "T", 30: "T", 55: "c", 62: "q", 70: "C", 74: "T", 108: "T", 112: "c", 136: "s", 142: "R",
+              150: "T", 158: "q", 160: "c", 176: "s", 178: "T", 182: "F" },
+        13: { 20: "LLLLLLLL", 76: "LLLLLLL", 94: "LLLLLL" },   // los puentes, a ras del suelo
+    },
+});
+
+const N8_2 = nivel({
+    id: "8-2", mundo: 8, numero: 2, nombre: "Los espejos negros", tiempo: 330, ancho: 200,
+    consejo: "Entra en un espejo negro y saldrás por su pareja. Algunos llevan adonde ningún salto llega.",
+    espejos: [[21, 12, 30, 12], [46, 12, 52, 4], [74, 12, 98, 12], [117, 8, 136, 12], [160, 12, 170, 3]],
+    huecos: [[60, 8], [138, 12]],
+    piezas: [
+        bloque(24, 0, 3, 13, "#"),                                      // un muro hasta el cielo: se cruza por el espejo
+        bloque(50, 5, 6, 1, "="),                                       // una repisa altísima (la alcanza el espejo)
+        bloque(78, 0, 16, 13, "#"), escondite(89, 11, 4, 2, 93),        // la torre negra: del otro lado, un cuarto
+        bloque(112, 9, 8, 4, "#"),
+        bloque(164, 0, 2, 13, "#"), bloque(168, 4, 6, 1, "="),          // el último muro, y una repisa en lo alto
+    ],
+    filas: {
+        2: { 58: "ooo" },
+        3: { 54: "R", 172: "R" },
+        6: { 115: "ooo", 150: "Y" },
+        8: { 114: "Y" },
+        9: { 9: "?!?", 40: "Y", 104: "?B?", 146: "LLL" },
+        10: { 142: "L", 151: "L" },
+        11: { 61: "LLL", 65: "LLL" },
+        12: { 3: "S", 6: "T", 16: "c", 33: "T", 38: "q", 56: "C", 70: "T", 90: "R", 100: "T", 104: "c", 108: "q", 126: "C",
+              130: "T", 154: "s", 177: "T", 182: "c", 186: "s", 192: "F", 196: "T" },
+        13: { 138: "LL", 148: "LL" },   // los puentes, a ras del suelo
+    },
+});
+
+const N8_3 = nivel({
+    id: "8-3", mundo: 8, numero: 3, nombre: "El borde del vacío", tiempo: 360, ancho: 210,
+    consejo: "Los sabuesos corren rápido y las sacerdotisas se esconden tras su velo. Aquí todo junto: luz, espejos y vacío.",
+    espejos: [[54, 12, 66, 5], [120, 12, 148, 12]],
+    huecos: [[16, 18], [40, 12], [72, 26], [150, 30]],
+    piezas: [
+        bloque(64, 6, 6, 1, "="),
+        bloque(124, 0, 2, 13, "#"),
+        bloque(186, 9, 4, 4, "#"), escondite(187, 11, 2, 2, 186),
+    ],
+    filas: {
+        3: { 67: "R" },
+        5: { 26: "LL", 87: "R", 165: "Y" },
+        6: { 85: "LLLL", 30: "ooo" },
+        7: { 22: "LL", 160: "LL" },
+        8: { 80: "LL", 92: "LL", 156: "LL" },
+        9: { 9: "?!?", 18: "LL", 98: "LL", 152: "LL", 164: "LL", 167: "LL" },
+        10: { 44: "LLL", 75: "LL", 104: "LL" },
+        11: { 50: "L", 108: "ooo" },
+        12: { 3: "S", 6: "T", 34: "c", 38: "T", 58: "Y", 62: "C", 68: "c", 98: "Y", 110: "s", 116: "T", 138: "q", 146: "C",
+              182: "q", 188: "R", 194: "s", 198: "c", 200: "T", 204: "F" },
+        13: { 16: "LL", 30: "LL", 40: "LL", 72: "LL", 150: "LL", 170: "LL", 172: "LLLLLL" },   // los puentes, a ras del suelo
+    },
+});
+
+const N8_J = nivel({
+    id: "8-J", mundo: 8, numero: 4, nombre: "El Rey Hueco", tiempo: 300, ancho: 62,
+    jefe: "rey", arena: [30, 61],
+    filas: {
+        9: { 11: "B!B", 36: "---", 52: "---" },
+        11: { 4: "ooo", 17: "ooo" },
+        12: { 3: "S", 8: "T", 22: "T", 24: "C", 28: "T", 55: "b", 58: "F" },
+    },
+});
+
+
 // ===================== La historia de la Senda (v213) =====================
 // Una minihistoria que se cuenta de a poco: cada nivel tiene su pedacito (se lee en el mapa, antes de jugar)
 // y cada jefe, su desenlace (se lee al vencerlo).
@@ -660,6 +846,14 @@ const HISTORIA = {
     "6-2": "Velmar, la ciudad de los primeros Vigías, se hundió para que nadie la saqueara. Sus calles siguen enteras bajo el agua, y en sus templos aún se lee el juramento de la Llama.",
     "6-3": "Las corrientes bajan hacia un pozo donde la luz no llega. Algo respira allá abajo, y cada respiro mueve el mar entero.",
     "6-J": "La Bestia nació de todo lo que el reino tiró al agua para no verlo más. No es malvada: tiene hambre de olvido. Y tú bajas cargado de recuerdos.",
+    "7-1": "Debajo del mar, las raíces del mundo cuelgan como un bosque al revés. Los hongos dan la única luz, y el rastro de ceniza fría sigue bajando.",
+    "7-2": "Las setas crecieron gigantes sobre un abismo sin fondo. Cada una te devuelve hacia arriba, como si el bosque no quisiera que cayeras.",
+    "7-3": "En el centro del bosque, la raíz madre late como un corazón. Alguien le clavó una espina negra, y desde entonces el bosque se pudre por dentro.",
+    "7-J": "El Árbol Hueco era el más viejo del bosque. El que bajó con la ceniza le vació el corazón para hacerse un trono, y ahora el árbol solo sabe defender su vacío.",
+    "8-1": "El Corazón del Abismo: aquí nacen las Sombras. No hay suelo de verdad, solo puentes que tu farol recuerda. Donde la luz no llega, el camino no existe.",
+    "8-2": "Espejos negros, altos como puertas. En cada uno ves al Vigía que habrías sido si te rendías. Entrar no duele: lo que cuesta es no quedarse a mirar.",
+    "8-3": "El borde del vacío. A lo lejos flota una corona sin rey. Todo lo que el reino olvidó cae hasta aquí, y algo lo va juntando.",
+    "8-J": "El Rey Hueco fue el primer Vigía, el que dejó de subir. La Llama le pesaba tanto que quiso que el reino entero la olvidara: el Archivista y la Bestia solo cumplían su orden.",
 };
 const DESENLACE = {
     "1-J": "El caballero cae de rodillas y, por un instante, recuerda su nombre. Te lo dice en voz baja antes de desvanecerse.",
@@ -667,11 +861,13 @@ const DESENLACE = {
     "3-J": "El dragón se aparta de la grieta. Del otro lado, la fortaleza en llamas te espera.",
     "4-J": "La Llama vuelve a arder… y su luz descubre una escalera que baja, muy hondo, bajo la fortaleza.",
     "5-J": "El libro del Archivista se cierra y los recuerdos vuelven a sus dueños. Pero la tinta del mar se escurre por una grieta, hacia abajo, y algo enorme se mueve en lo hondo.",
-    "6-J": "La Bestia se hunde en calma y el mar se aclara. En el fondo de Velmar brilla el primer farol de los Vigías: lo enciendes con la Llama, y la Senda queda iluminada de punta a punta.",
+    "6-J": "La Bestia se hunde en calma y el mar se aclara. En el fondo de Velmar, el primer farol de los Vigías alumbra una grieta entre raíces: alguien bajó por ahí hace poco, dejando un rastro de ceniza fría.",
+    "7-J": "La raíz madre suelta la espina negra y el árbol se recuesta, en paz. Por el hueco de su tronco baja una escalera de piedra hacia una oscuridad que late.",
+    "8-J": "La corona cae y se apaga. El primer Vigía te mira sin rabia: «Pesaba tanto…». «Por eso se comparte», le dices, y le das un poco de tu Llama. El abismo se ilumina de punta a punta.",
 };
 
 // Todos, en el orden en que se juegan (cada uno con su pedacito de historia).
 export const NIVELES_DATOS = [
     N1_1, N1_2, N1_3, N1_J, N2_1, N2_2, N2_3, N2_J, N3_1, N3_2, N3_3, N3_J, N4_1, N4_2, N4_3, N4_J,
-    N5_1, N5_2, N5_3, N5_J, N6_1, N6_2, N6_3, N6_J,
+    N5_1, N5_2, N5_3, N5_J, N6_1, N6_2, N6_3, N6_J, N7_1, N7_2, N7_3, N7_J, N8_1, N8_2, N8_3, N8_J,
 ].map((n) => ({ ...n, historia: HISTORIA[n.id], ...(DESENLACE[n.id] ? { desenlace: DESENLACE[n.id] } : {}) }));

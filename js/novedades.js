@@ -4,9 +4,20 @@
 // Al publicar una versión: sube VERSION_APP (igual que VERSION en sw.js) y agrega
 // sus cambios arriba de la lista.
 
-export const VERSION_APP = 214;
+export const VERSION_APP = 215;
 
 export const NOVEDADES = [
+    {
+        version: 215,
+        titulo: "La Senda del Reino: Mundos 7 y 8, y el final de verdad",
+        cambios: [
+            "🍄 Mundo 7: El Bosque Hueco, bajo el mar, entre raíces y hongos que brillan. Cuatro niveles: Las raíces colgantes, Las setas gigantes, El corazón del bosque y el jefe.",
+            "🍄 Setas saltarinas: al pisarlas te lanzan solas; con saltar apretado, subes el doble. Criaturas nuevas: hongos que sueltan esporas y gusanos que viajan bajo tierra y asoman donde estás.",
+            "🌳 Jefe nuevo, el Árbol Hueco: raíces que rompen el piso, bellotas que caen de la copa y un golpe de ramas que manda una onda. Cuando sus ramas quedan clavadas, se le pisa la copa.",
+            "🕳️ Mundo 8: El Corazón del Abismo, donde nacen las Sombras. Los puentes de luz solo son firmes cerca de tu farol y los espejos negros te llevan de un lado a otro. Llegan las sacerdotisas veladas.",
+            "👑 El último jefe, el Rey Hueco: orbes de vacío que te persiguen, manos de sombra y un eclipse que lo apaga todo. Al vencerlo, el final de toda la Senda.",
+        ],
+    },
     {
         version: 214,
         titulo: "La Senda del Reino: Mundo 6 bajo el agua y cinemáticas",

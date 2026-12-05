@@ -48,7 +48,14 @@ export const FISICA = {
         salida: 340,         // el salto para salir del agua (desde la superficie)
         rebote: 0.6,         // pisar a un enemigo bajo el agua rebota menos
     },
+    // (v215) Las setas saltarinas del Bosque Hueco: al pisarlas te lanzan (sin apretar nada, unas 4 filas;
+    // con saltar apretado, unas 8).
+    seta: 470,
 };
+
+// (v215) Los puentes de luz del Corazón del Abismo: solo existen cerca de tu farol (a esta distancia, en puntos,
+// del centro del héroe al centro de la piedra). Lejos, son un contorno apagado que no se puede pisar.
+export const LUZ_PUENTE = 58;
 
 // (v214) El aliento bajo el agua, en segundos. Con la cabeza fuera del agua (o en un respiradero) se recupera.
 // Si se acaba, te ahogas: es como un golpe (pierdes la armadura o la brasa; sin nada, caes).
@@ -86,17 +93,21 @@ export const LETRAS = {
     "D": "plataforma que se derrumba al pisarla",
     "G": "cadena de fuego (gira alrededor de este bloque)",
     "V": "respiradero: suelta burbujas que te empujan hacia arriba y te devuelven el aliento (Mundo 6)",
+    "H": "seta saltarina: al pisarla te lanza hacia arriba (con saltar apretado, más alto) (Mundo 7)",
+    "L": "puente de luz: solo es firme cerca de tu farol (Mundo 8)",
     "e": "Esqueleto", "p": "Escorpión de raíz", "q": "Can del umbral", "s": "Sabueso de ceniza",
     "k": "Cangrejo acorazado", "v": "Murciélago de cripta", "w": "Arpía de los vientos", "j": "Cieno abisal",
     "t": "Gárgola", "y": "Cristal gélido", "z": "Raíz estranguladora (sale de una urna)", "l": "Ascua errante",
     "r": "Araña tejedora", "x": "Mazo de piedra", "b": "el jefe del mundo",
     "g": "Grimorio voraz", "h": "Espectro", "i": "Ojo vigía", "c": "Acólito de las Sombras",
     "a": "Aguaviva pálida", "n": "Sanguijuela gigante", "d": "Ahogado",
+    "f": "Hongo carroñero", "m": "Gusano devorador", "Y": "Sacerdotisa velada",
 };
 
 // Celdas sólidas: no se atraviesan. "+" (escondido) solo es sólido al golpearlo desde abajo.
 // "A" = una runa de compás que en este momento está firme (las apagadas quedan como "."; ver COMPAS).
-const SOLIDAS = new Set(["#", "=", "B", "?", "!", "*", "$", "u", "I", "U", "G", "A"]);
+// "H" = seta saltarina (se pisa y te lanza). "L" = puente de luz encendido (los apagados quedan como ".").
+const SOLIDAS = new Set(["#", "=", "B", "?", "!", "*", "$", "u", "I", "U", "G", "A", "H", "L"]);
 export const esSolida = (letra) => SOLIDAS.has(letra);
 export const esTabla = (letra) => letra === "-";
 export const esPeligro = (letra) => letra === "^" || letra === "~";
@@ -153,6 +164,13 @@ export const ENEMIGOS = {
     a: { id: "aguaviva",   nombre: "Aguaviva pálida",       conducta: "medusa",    velocidad: 0,  pisable: false, fuego: 1, ancho: 12, alto: 14, dibujo: 22 },
     n: { id: "sanguijuela", nombre: "Sanguijuela gigante",  conducta: "nadador",   velocidad: 36, pisable: true, fuego: 1, ancho: 16, alto: 9, dibujo: 22 },
     d: { id: "ahogado",    nombre: "Ahogado",               conducta: "caminante", velocidad: 20, pisable: true, fuego: 2, ancho: 12, alto: 18, dibujo: 24, cuidadoso: true },
+    // (v215) Las criaturas del Bosque Hueco (las del Bosque de raíces de la Mazmorra): el hongo no camina, pero cada
+    // tanto suelta una nube de esporas que sube; el gusano viaja bajo tierra y asoma de golpe donde estás.
+    f: { id: "hongo",      nombre: "Hongo carroñero",       conducta: "hongo",     velocidad: 0,  pisable: true, fuego: 1, ancho: 14, alto: 14, dibujo: 22 },
+    m: { id: "gusano",     nombre: "Gusano devorador",      conducta: "gusano",    velocidad: 46, pisable: true, fuego: 1, ancho: 14, alto: 22, dibujo: 26 },
+    // (v215) La del Corazón del Abismo (del Santuario de las Sombras): flota hacia ti y se cubre con su velo
+    // (con el velo puesto no se la puede tocar… ni te toca).
+    Y: { id: "sacerdotisa", nombre: "Sacerdotisa velada",   conducta: "velada",    velocidad: 26, pisable: true, fuego: 2, ancho: 12, alto: 20, dibujo: 26 },
 };
 
 // Los jefes: uno al final de cada mundo. golpes = cuántos pisotones aguanta.
@@ -165,6 +183,10 @@ export const JEFES = {
     archivista: { id: "liche",    nombre: "El Archivista",        golpes: 5, ancho: 24, alto: 38, dibujo: 52, fuego: 0.2, flota: true },
     // (v214) La Bestia de las Mareas: su dibujo es la Bestia de la cisterna de la Mazmorra (id "kraken"). Vive bajo el agua.
     marea:     { id: "kraken",    nombre: "La Bestia de las Mareas", golpes: 6, ancho: 40, alto: 34, dibujo: 60, fuego: 0.15, flota: true },
+    // (v215) El Árbol Hueco (el guardián del Bosque de raíces, id "arbol"): no se mueve de su sitio; ataca con raíces.
+    arbol:     { id: "arbol",     nombre: "El Árbol Hueco",       golpes: 6, ancho: 40, alto: 52, dibujo: 68, fuego: 0.2 },
+    // (v215) El Rey Hueco (el guardián del Corazón del Abismo, id "rey-hueco"): el último jefe de la Senda.
+    rey:       { id: "rey-hueco", nombre: "El Rey Hueco",         golpes: 7, ancho: 26, alto: 40, dibujo: 56, fuego: 0.15, flota: true },
 };
 // flota: vuela (no le pesa la gravedad) y empieza alto, en la fila 4.
 
@@ -202,6 +224,10 @@ export const MUNDOS = [
       texto: "Bajo la fortaleza, estantes sin fin con todo lo que el reino olvidó. La tinta quema y las runas se turnan al compás." },
     { numero: 6, id: "mar",       nombre: "El Mar de Abajo",        musica: "lectura",
       texto: "Un mar quieto bajo la roca y, en su fondo, la ciudad hundida de los primeros Vigías. Aquí se nada, se cuida el aliento y se siguen las corrientes." },
+    { numero: 7, id: "bosque",    nombre: "El Bosque Hueco",        musica: "misterio",
+      texto: "Bajo el mar, las raíces del mundo forman un bosque al revés. Los hongos dan la única luz y las setas te lanzan hacia arriba." },
+    { numero: 8, id: "corazon",   nombre: "El Corazón del Abismo",  musica: "abismo",
+      texto: "El fondo de todo, donde nacen las Sombras. Solo tu farol hace firmes los puentes de luz, y los espejos negros llevan de un lado a otro." },
 ];
 
 // Todos los niveles, en orden. Cada uno: { id: "1-2", mundo, numero, nombre, tiempo, jefe?, arena?, filas }.
@@ -226,6 +252,7 @@ export function prepararNivel(def) {
         compases: [], compas: {},        // las runas de compás: [{ c, f, grupo }] y, para cada celda "c,f", su grupo
         agua: new Uint8Array(ancho * alto), aguas: [],   // (v214) 1 = esa celda está bajo el agua · las zonas, para el dibujo
         respiraderos: [], corrientes: [],
+        luces: [], espejos: [],          // (v215) los puentes de luz [{ c, f }] y los pares de espejos [{ a: {c, f}, b: {c, f} }]
     };
     filas.forEach((fila, f) => {
         if (fila.length !== ancho) throw new Error(`El nivel ${def.id} tiene la fila ${f} de otro largo (${fila.length} en vez de ${ancho}).`);
@@ -246,6 +273,7 @@ export function prepararNivel(def) {
             else if (letra === ">" || letra === ":" || letra === " ") queda = ".";
             else if (letra === "G") n.cadenas.push({ c, f });
             else if (letra === "V") { n.respiraderos.push({ c, f }); queda = "."; }
+            else if (letra === "L") n.luces.push({ c, f });   // (empieza firme; el motor la apaga si tu farol está lejos)
             else if (letra === "A" || letra === "E") {
                 // Las dos empiezan firmes (al empezar, la dorada todavía está en su «solape»); el motor las turna.
                 const grupo = letra === "A" ? 0 : 1;
@@ -292,6 +320,9 @@ export function prepararNivel(def) {
     n.corrientes = (def.corrientes || []).map(([c0, c1, f0, f1, vx, vy]) => ({
         c0, c1, f0, f1, vx, vy, x0: c0 * CELDA, x1: (c1 + 1) * CELDA, y0: f0 * CELDA, y1: (f1 + 1) * CELDA,
     }));
+    // (v215) Los espejos negros: [c1, f1, c2, f2] = dos «puertas» (la celda donde quedan los pies y la de arriba).
+    // Al entrar en una, sales por la otra.
+    n.espejos = (def.espejos || []).map(([c1, f1, c2, f2]) => ({ a: { c: c1, f: f1 }, b: { c: c2, f: f2 } }));
     // Cada respiradero sopla hacia arriba hasta la superficie (o hasta chocar con algo sólido).
     for (const r of n.respiraderos) {
         let f = r.f;
@@ -545,9 +576,18 @@ export function alcanzable(nivel) {
         }
         return true;
     };
+    // (v215) Parado sobre una seta saltarina: el rebote sube hasta 8 filas (con saltar apretado), un poco menos de lado.
+    const rebote = (c, f, c2, f2) => {
+        const dc = Math.abs(c2 - c);
+        const sube = f - f2;
+        if (sube > 8 || dc > (sube >= 6 ? 3 : sube >= 3 ? 4 : 5)) return false;
+        const pies = f - Math.max(sube + 1, 4);
+        return rectanguloLibre(c, c, pies - 1, f) && rectanguloLibre(c, c2, pies - 1, pies) && rectanguloLibre(c2, c2, pies - 1, f2);
+    };
     const puedeSaltar = (c, f, c2, f2) => {
         const dc = Math.abs(c2 - c);
         const sube = f - f2;   // > 0 = hacia arriba
+        if (celda(nivel, c, f + 1) === "H" && rebote(c, f, c2, f2)) return true;
         if (sube > 4) return false;
         const maxLado = sube >= 4 ? 3 : sube >= 2 ? 4 : sube >= 0 ? 5 : Math.min(8, 5 + Math.floor(-sube / 2));
         if (dc > maxLado) return false;
@@ -570,8 +610,16 @@ export function alcanzable(nivel) {
     }
     while (cola.length) {
         const { c, f } = cola.shift();
+        // (v215) Parado en un espejo negro: sales por el otro.
+        for (const { a, b } of nivel.espejos) {
+            for (const [desde, hacia] of [[a, b], [b, a]]) {
+                const clave = `${hacia.c},${hacia.f}`;
+                if (desde.c === c && desde.f === f && !visto.has(clave) && pisable(hacia.c, hacia.f)) { visto.add(clave); cola.push(hacia); }
+            }
+        }
+        const alto = celda(nivel, c, f + 1) === "H" ? 8 : 4;
         for (let c2 = c - 8; c2 <= c + 8; c2++) {
-            for (let f2 = f - 4; f2 <= nivel.alto - 2; f2++) {
+            for (let f2 = f - alto; f2 <= nivel.alto - 2; f2++) {
                 const clave = `${c2},${f2}`;
                 if (visto.has(clave) || !pisable(c2, f2)) continue;
                 const caminando = f2 === f && Math.abs(c2 - c) === 1;

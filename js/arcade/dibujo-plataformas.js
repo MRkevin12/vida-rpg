@@ -57,6 +57,10 @@ function pintarSuelo(g, x, y, c, f, mundo, pal, lados, prof) {
         pintarEstante(g, x, y, c, f, pal);
     } else if (mundo === 6) {
         pintarRocaMarina(g, x, y, c, f, pal);
+    } else if (mundo === 7) {
+        pintarTierraDeRaices(g, x, y, c, f, pal);
+    } else if (mundo === 8) {
+        pintarObsidiana(g, x, y, c, f, pal);
     } else {
         px(g, x, y, 16, 16, base);
         for (let i = 0; i < 5; i++) {
@@ -139,6 +143,28 @@ function pintarBordeDeArriba(g, x, y, c, f, mundo, pal, lados) {
         for (let i = 0; i < 3; i++) px(g, x + Math.floor(ruido(c, f, 31 + i) * 15), y - 1, 1, 1, luz);
         if (lados.izq) px(g, x, y + 2, 1, 4, medio);
         if (lados.der) px(g, x + 15, y + 2, 1, 4, medio);
+    } else if (mundo === 7) {
+        // (v215) Musgo espeso que cuelga sobre la tierra, con hongos chiquitos que brillan aquí y allá.
+        px(g, x, y, 16, 3, sombra);
+        px(g, x, y, 16, 2, medio);
+        px(g, x, y, 16, 1, luz);
+        for (let i = 0; i < 16; i++) if (ruido(c * 16 + i, f, 11) < 0.35) px(g, x + i, y + 3, 1, 1 + Math.floor(ruido(c * 16 + i, f, 12) * 3), sombra);
+        if (ruido(c, f, 13) < 0.45) {
+            const hx = x + 2 + Math.floor(ruido(c, f, 14) * 11);
+            px(g, hx, y - 2, 1, 2, "#cfe8dc");
+            px(g, hx - 1, y - 3, 3, 1, ruido(c, f, 15) < 0.5 ? "#5eead4" : "#bef264");
+        }
+        if (lados.izq) px(g, x, y + 2, 1, 4, medio);
+        if (lados.der) px(g, x + 15, y + 2, 1, 4, medio);
+    } else if (mundo === 8) {
+        // (v215) Una costra de ceniza clara sobre la piedra negra, con un filo violeta que apenas brilla.
+        px(g, x, y, 16, 3, sombra);
+        px(g, x, y, 16, 2, medio);
+        px(g, x, y, 16, 1, luz);
+        for (let i = 0; i < 16; i++) if (ruido(c * 16 + i, f, 16) < 0.2) px(g, x + i, y + 3, 1, 1, "#7c3aed");
+        for (let i = 0; i < 2; i++) px(g, x + Math.floor(ruido(c, f, 17 + i) * 15), y - 1, 1, 1, sombra);
+        if (lados.izq) px(g, x, y, 1, 5, medio);
+        if (lados.der) px(g, x + 15, y, 1, 5, sombra);
     } else if (mundo === 5) {
         // (v213) La cornisa del estante: madera oscura con un filo dorado gastado.
         px(g, x, y, 16, 4, "#2a1b12");
@@ -152,6 +178,45 @@ function pintarBordeDeArriba(g, x, y, c, f, mundo, pal, lados) {
         px(g, x, y, 16, 3, medio);
         px(g, x, y, 16, 1, luz);
         for (let i = 3; i < 16; i += 8) px(g, x + i, y + 1, 1, 2, sombra);   // las juntas del remate
+    }
+}
+
+// (v215) El suelo del Bosque Hueco: tierra negra cruzada por raíces (vetas que serpentean) y alguna piedrita.
+function pintarTierraDeRaices(g, x, y, c, f, pal) {
+    const [base, oscuro, claro] = pal.tierra;
+    px(g, x, y, 16, 16, base);
+    for (let i = 0; i < 2; i++) {   // raíces que cruzan la celda
+        let ry = y + 3 + Math.floor(ruido(c, f, 180 + i) * 10);
+        for (let k = 0; k < 16; k++) {
+            if (ruido(c * 16 + k, f, 182 + i) < 0.3) ry += ruido(c * 16 + k, f, 184 + i) < 0.5 ? -1 : 1;
+            ry = Math.max(y + 1, Math.min(y + 14, ry));
+            px(g, x + k, ry, 1, 2, i ? oscuro : "#4a3826");
+            if (k % 5 === 2) px(g, x + k, ry, 1, 1, claro);
+        }
+    }
+    if (ruido(c, f, 186) < 0.25) {   // una piedrita
+        const sx = x + 2 + Math.floor(ruido(c, f, 187) * 11);
+        const sy = y + 2 + Math.floor(ruido(c, f, 188) * 11);
+        px(g, sx, sy, 3, 2, pal.piedra[2]);
+        px(g, sx, sy, 2, 1, pal.piedra[1]);
+    }
+}
+
+// (v215) El suelo del Corazón del Abismo: piedra negra con facetas y grietas por donde asoma luz violeta.
+function pintarObsidiana(g, x, y, c, f, pal) {
+    const [base, oscuro, claro] = pal.tierra;
+    px(g, x, y, 16, 16, base);
+    for (let i = 0; i < 3; i++) {   // facetas: triangulitos más claros
+        const sx = x + Math.floor(ruido(c, f, 190 + i) * 12);
+        const sy = y + Math.floor(ruido(c, f, 193 + i) * 12);
+        for (let k = 0; k < 4; k++) px(g, sx + k, sy + k, 4 - k, 1, i % 2 ? claro : oscuro);
+    }
+    if (ruido(c, f, 196) < 0.3) {   // una grieta que brilla
+        let gx = x + 3 + Math.floor(ruido(c, f, 197) * 10);
+        for (let k = 0; k < 9; k++) {
+            px(g, gx, y + 3 + k, 1, 1, k % 3 ? "#5b21b6" : "#a78bfa");
+            if (ruido(c, f, 198 + k) < 0.4) gx += ruido(c, f, 207 + k) < 0.5 ? -1 : 1;
+        }
     }
 }
 
@@ -276,6 +341,14 @@ function pintarPiedra(g, x, y, c, f, pal, falsa, mundo, lados) {
         px(g, x + 1, y, 14, 2, oscuro2);
         for (let i = 0; i < 14; i++) if (ruido(c * 16 + i, f, 45) < 0.4) px(g, x + 1 + i, y + 2, 1, 1 + Math.floor(ruido(c, f, i + 3) * 3), oscuro2);
         px(g, x + 1, y, 14, 1, claro2);
+    } else if (mundo === 7) {   // (v215) musgo y micelio blanquecino encima
+        const [claro2, oscuro2] = pal.musgo;
+        px(g, x + 1, y, 14, 2, oscuro2);
+        px(g, x + 1, y, 14, 1, claro2);
+        for (let i = 0; i < 14; i++) if (ruido(c * 16 + i, f, 46) < 0.25) px(g, x + 1 + i, y + 2, 1, 1 + Math.floor(ruido(c, f, i + 5) * 2), "#cfe8dc");
+    } else if (mundo === 8 && ruido(c, f, 47) < 0.4) {   // (v215) una runa de los Vigías, apagada, grabada arriba
+        px(g, x + 6, y + 3, 4, 1, "#4c1d95");
+        px(g, x + 7, y + 2, 2, 3, "#4c1d95");
     } else if (mundo === 5 && ruido(c, f, 43) < 0.3) {   // (v213) un hilo de oro grabado en la piedra
         px(g, x + 1, y + 1, 14, 1, "#8a6a36");
         px(g, x + 3 + Math.floor(ruido(c, f, 44) * 8), y + 1, 2, 1, "#c9a35a");
@@ -463,6 +536,52 @@ function adornoDeSuelo(g, x, y, c, f, mundo, pal) {
             px(g, x + 6, pie - 4, 4, 3, "#7dd3c8");
             px(g, x + 7, pie - 3, 2, 1, "#ccfbf1");
         }
+    } else if (mundo === 7) {
+        // (v215) El suelo del Bosque Hueco: matas de hongos (algunos brillan), helechos pálidos, raíces y una calavera vieja.
+        if (r < 0.14) {          // una mata de hongos
+            for (let k = 0; k < 3; k++) {
+                const hx = x + 3 + k * 4 + Math.floor(ruido(c, f, 110 + k) * 2);
+                const h = 2 + Math.floor(ruido(c, f, 113 + k) * 4);
+                px(g, hx, pie - h, 1, h, "#cfc8b0");
+                px(g, hx - 1, pie - h - 1, 3, 1, ruido(c, f, 116 + k) < 0.5 ? "#2dd4bf" : "#8a5a3a");
+                px(g, hx, pie - h - 2, 1, 1, "#e7e2d4");
+            }
+        } else if (r < 0.26) {   // un helecho
+            for (let k = -2; k <= 2; k++) {
+                for (let i = 0; i < 6 - Math.abs(k); i++) px(g, x + 8 + k * (1 + Math.floor(i / 2)), pie - 1 - i, 1, 1, i % 2 ? "#3f7a52" : "#7fbf8a");
+            }
+        } else if (r < 0.34) {   // una raíz que sale y vuelve a entrar
+            for (let k = 0; k <= 10; k++) px(g, x + 3 + k, pie - 1 - Math.round(Math.sin((k / 10) * Math.PI) * 4), 2, 2, "#3a2c20");
+        } else if (r < 0.38) {   // una calavera cubierta de musgo
+            px(g, x + 5, pie - 5, 6, 4, "#b9b29e");
+            px(g, x + 6, pie - 4, 2, 2, "#1c1314");
+            px(g, x + 9, pie - 4, 1, 2, "#1c1314");
+            px(g, x + 5, pie - 5, 6, 1, "#7fbf8a");
+        }
+    } else if (mundo === 8) {
+        // (v215) Lo que cayó al abismo: velas negras, coronas rotas, cadenas, astillas de espejo y huesos.
+        if (r < 0.1) {           // una vela negra con llama violeta
+            px(g, x + 7, pie - 6, 2, 6, "#1a1424");
+            px(g, x + 6, pie - 1, 4, 1, "#2a2236");
+            px(g, x + 7, pie - 9, 2, 3, "#a78bfa");
+            px(g, x + 7, pie - 8, 1, 1, "#ede9fe");
+        } else if (r < 0.18) {   // una corona rota
+            px(g, x + 4, pie - 3, 8, 3, "#6b5a32");
+            px(g, x + 4, pie - 5, 1, 2, "#6b5a32");
+            px(g, x + 8, pie - 5, 1, 2, "#6b5a32");
+            px(g, x + 5, pie - 2, 1, 1, "#a78bfa");
+        } else if (r < 0.26) {   // una cadena tirada
+            for (let k = 0; k < 4; k++) { px(g, x + 2 + k * 3, pie - 2 - (k % 2), 3, 2, "#3a3448"); px(g, x + 3 + k * 3, pie - 2 - (k % 2), 1, 1, "#1a1424"); }
+        } else if (r < 0.33) {   // astillas de un espejo negro (brillan un poco)
+            px(g, x + 4, pie - 4, 2, 4, "#1c1630");
+            px(g, x + 8, pie - 3, 3, 3, "#1c1630");
+            px(g, x + 4, pie - 4, 1, 1, "#c4b5fd");
+            px(g, x + 9, pie - 3, 1, 1, "#c4b5fd");
+        } else if (r < 0.38) {   // huesos
+            px(g, x + 3, pie - 2, 7, 1, "#a8a0b8");
+            px(g, x + 2, pie - 3, 2, 2, "#a8a0b8");
+            px(g, x + 9, pie - 2, 2, 2, "#a8a0b8");
+        }
     } else if (mundo === 5) {
         // (v213) Lo que quedó tirado en el Archivo: pilas de libros, un libro abierto, un rollo, un tintero y cabos de vela.
         const libros = pal.libros;
@@ -562,6 +681,21 @@ function adornoColgante(g, x, y, c, f, mundo, pal) {
             const largo = 3 + Math.floor(ruido(c, f, 93 + i) * 8);
             for (let k = 0; k < largo; k++) px(g, rx + (Math.floor(k / 3) % 2), y + k, 1, 1, k % 4 === 3 ? pal.borde[0] : pal.borde[2]);
         }
+    } else if (mundo === 7 && r < 0.55) {   // (v215) raíces finas que cuelgan; algunas con la punta encendida
+        for (let i = 0; i < 3; i++) {
+            const rx = x + 2 + Math.floor(ruido(c, f, 90 + i) * 12);
+            const largo = 3 + Math.floor(ruido(c, f, 93 + i) * 10);
+            for (let k = 0; k < largo; k++) px(g, rx + (Math.floor(k / 4) % 2 ? 1 : 0), y + k, 1, 1, k % 5 === 4 ? "#4a3826" : "#2a2018");
+            if (ruido(c, f, 96 + i) < 0.3) px(g, rx, y + largo, 1, 1, "#6ee7b7");
+        }
+    } else if (mundo === 8 && r < 0.3) {    // (v215) hilos de sombra que gotean del techo
+        for (let i = 0; i < 2; i++) {
+            const rx = x + 3 + Math.floor(ruido(c, f, 90 + i) * 10);
+            const largo = 4 + Math.floor(ruido(c, f, 93 + i) * 7);
+            px(g, rx, y, 1, largo, "#1a1028");
+            px(g, rx - 1, y + largo, 3, 2, "#1a1028");
+            px(g, rx, y + largo, 1, 1, "#7c3aed");
+        }
     } else if (mundo === 5) {
         if (r < 0.18) {          // (v213) una telaraña en la esquina del estante
             const lado = ruido(c, f, 89) < 0.5;
@@ -600,6 +734,10 @@ function adornosVivos(n, mundo, oculta) {
                 porColumna[c].push({ tipo: "cristal", x: x + 6, y: y - 8, fase: ruido(c, f, 7) * 9 });
             } else if (mundo === 6 && (letra === "#" || letra === "=") && ruido(c, f, 153) < 0.34) {
                 porColumna[c].push({ tipo: "alga", x: x + 3 + Math.floor(ruido(c, f, 154) * 10), y, alto: 6 + Math.floor(ruido(c, f, 155) * 9), fase: ruido(c, f, 156) * 9 });
+            } else if (mundo === 7 && (letra === "#" || letra === "=") && ruido(c, f, 157) < 0.2) {
+                porColumna[c].push({ tipo: "hongito", x: x + 3 + Math.floor(ruido(c, f, 158) * 10), y, fase: ruido(c, f, 159) * 9 });
+            } else if (mundo === 8 && (letra === "#" || letra === "=") && ruido(c, f, 160) < 0.3) {
+                porColumna[c].push({ tipo: "escarcha", x: x + Math.floor(ruido(c, f, 161) * 15), y: y + 2, fase: ruido(c, f, 162) * 9, color: "#c4b5fd" });
             } else if (mundo === 3 && (letra === "#" || letra === "=" || letra === "I") && ruido(c, f, 150) < 0.5) {
                 porColumna[c].push({ tipo: "escarcha", x: x + Math.floor(ruido(c, f, 151) * 15), y: y + 1, fase: ruido(c, f, 152) * 9 });
             }
@@ -710,6 +848,74 @@ function pintarRuna(g, x, y, grupo, firme, falta, reloj) {
     }
 }
 
+// (v215) Una seta saltarina: sombrero color óxido con pecas claras y, debajo, las láminas que brillan.
+// aplasta (0–1): recién te lanzó, se aplasta y se ensancha un instante.
+function pintarSeta(g, x, y, reloj, aplasta = 0) {
+    const baja = Math.round(aplasta * 3);
+    const mas = Math.round(aplasta * 2);
+    px(g, x + 6, y + 8 + baja, 4, 8 - baja, "#d9d0b8");                    // el tallo
+    px(g, x + 6, y + 8 + baja, 1, 8 - baja, "#f1ece0");
+    px(g, x + 5, y + 15, 6, 1, "#9a9078");
+    const arriba = y + 1 + baja;
+    for (let k = 0; k < 8; k++) {                                       // el sombrero: una cúpula
+        const w = Math.round(Math.sqrt(1 - ((7 - k) / 8) ** 2) * (8 + mas));
+        px(g, x + 8 - w, arriba + k, w * 2, 1, k < 2 ? "#c2563a" : "#9a3b2e");
+    }
+    px(g, x - mas, arriba + 7, 16 + mas * 2, 1, "#5a2018");
+    for (const [a, b] of [[4, 3], [9, 2], [12, 5], [7, 5]]) px(g, x + a, arriba + b, 2, 1, "#f1e4c8");   // las pecas
+    g.globalAlpha = 0.6 + 0.3 * Math.sin(reloj * 2 + x * 0.05);
+    px(g, x + 2 - mas, arriba + 8, 12 + mas * 2, 1, "#5eead4");          // las láminas encendidas
+    g.globalAlpha = 1;
+}
+
+// (v215) Un puente de luz. firme: una losa de luz dorada (la luz de la Llama). Apagado: solo su contorno, que se
+// enciende un poco cuando tu farol se acerca (cerca: 0 lejos … 1 a punto de aparecer).
+function pintarPuente(g, x, y, firme, cerca, reloj) {
+    if (firme) {
+        // Una losa de luz: arriba brilla fuerte (ahí se pisa) y hacia abajo se desvanece, como un rayo de farol.
+        for (let k = 0; k < 16; k++) {
+            g.globalAlpha = 0.62 * (1 - k / 18);
+            px(g, x, y + k, 16, 1, k < 5 ? "#fcd77f" : "#d9a441");
+        }
+        g.globalAlpha = 1;
+        px(g, x, y, 16, 1, "#fff7d6");                 // el filo que se pisa
+        px(g, x, y + 1, 16, 1, "#fde68a");
+        const brillo = Math.floor(reloj * 8 + x * 0.13) % 20;   // un destello que corre por el puente
+        if (brillo < 16) { g.globalAlpha = 0.8; px(g, x + brillo, y, 2, 3, "#ffffff"); }
+        g.globalAlpha = 0.35;                          // motas de luz que caen
+        const m = Math.floor(reloj * 10 + x) % 14;
+        px(g, x + ((x / 16) * 5) % 14, y + 2 + m, 1, 1, "#fff1b8");
+        g.globalAlpha = 1;
+    } else {
+        g.globalAlpha = 0.18 + 0.5 * cerca;
+        for (let i = 0; i < 16; i += 3) {
+            px(g, x + i, y, 2, 1, "#c4b5fd");
+            px(g, x + i, y + 15, 2, 1, "#c4b5fd");
+            px(g, x, y + i, 1, 2, "#c4b5fd");
+            px(g, x + 15, y + i, 1, 2, "#c4b5fd");
+        }
+        g.globalAlpha = 1;
+    }
+}
+
+// (v215) Un espejo negro: dos celdas de alto (x, y = la de arriba). Un marco de plata vieja y, adentro, un remolino
+// de sombra con un brillo que gira.
+function pintarEspejo(g, x, y, reloj) {
+    for (let k = 0; k < 32; k++) {
+        const t = (k - 16) / 16;
+        const w = Math.round(Math.sqrt(Math.max(0, 1 - t * t)) * 7) + 1;
+        px(g, x + 8 - w - 1, y + k, w * 2 + 2, 1, "#6e6680");             // el marco
+        px(g, x + 8 - w, y + k, w * 2, 1, "#0a0614");                      // el vidrio negro
+    }
+    for (let i = 0; i < 10; i++) {                                         // el remolino
+        const a = reloj * 2 + i * 0.7;
+        const r = 1 + i * 0.6;
+        px(g, Math.round(x + 8 + Math.cos(a) * r), Math.round(y + 16 + Math.sin(a) * r * 2), 1, 1, i % 3 ? "#5b21b6" : "#c4b5fd");
+    }
+    px(g, x + 5, y + 6, 1, 4, "#ffffff30");                                // un reflejo
+    px(g, x + 6, y - 1, 4, 1, "#a8a0b8");                                  // el remate del marco
+}
+
 function pintarLadrillo(g, x, y, mundo) {
     const [cara, sombra, junta] = PALETAS[mundo].ladrillo;
     px(g, x, y, 16, 16, junta);
@@ -779,6 +985,34 @@ function pintarLava(g, x, y, c, reloj, pal, superficie) {
 }
 
 function pintarAntorcha(g, x, y, reloj, mundo) {
+    if (mundo === 7) {   // (v215) una mata de hongos grandes que dan luz (laten despacio, cada uno a su ritmo)
+        for (const [hx, h, w, fase] of [[4, 9, 5, 0], [9, 13, 7, 1.7], [12, 6, 3, 3.1]]) {
+            px(g, x + hx, y + 16 - h, 2, h, "#cfe8dc");
+            px(g, x + hx, y + 16 - h, 1, h, "#e9f5ef");
+            const late = 0.65 + 0.35 * Math.sin(reloj * 1.6 + fase + x * 0.03);
+            const cx = x + hx + 1;
+            px(g, cx - Math.ceil(w / 2), y + 15 - h, w, 2, "#1d4a44");
+            g.globalAlpha = late;
+            px(g, cx - Math.ceil(w / 2), y + 14 - h, w, 2, "#5eead4");
+            px(g, cx - Math.ceil(w / 2) + 1, y + 13 - h, w - 2, 1, "#ccfbf1");
+            g.globalAlpha = 1;
+        }
+        return;
+    }
+    if (mundo === 8) {   // (v215) un brasero negro con una llama violeta y fría
+        px(g, x + 4, y + 9, 8, 3, "#2a2236");
+        px(g, x + 3, y + 8, 10, 1, "#3a3048");
+        px(g, x + 7, y + 12, 2, 4, "#2a2236");
+        px(g, x + 5, y + 15, 6, 1, "#3a3048");
+        const cuadro = Math.floor(reloj * 8 + x * 0.37) % 4;
+        const alto = [0, 1, 2, 1][cuadro];
+        const baile = [0, 1, 0, -1][cuadro];
+        px(g, x + 5, y + 4 - alto, 6, 4 + alto, "#5b21b6");
+        px(g, x + 6, y + 2 - alto, 4, 5, "#8b5cf6");
+        px(g, x + 7 + baile, y - alto, 2, 4, "#c4b5fd");
+        px(g, x + 7, y + 4, 2, 2, "#ede9fe");
+        return;
+    }
     if (mundo === 6) {   // (v214) un farol de los primeros Vigías: luz fría que no se apaga ni bajo el agua
         px(g, x + 7, y + 8, 2, 8, "#3a4448");
         px(g, x + 7, y + 8, 1, 8, "#56656a");
@@ -1004,6 +1238,28 @@ function pintarPlataforma(g, x, y, ancho, mundo, tiembla, semilla = 0) {
             for (let i = 2; i < ancho; i += 4) px(g, x + dx + i, y + 2, 1, 1, "#a89a90");
             if (tiembla) { px(g, x + dx + 6, y + 2, 1, 3, "#5a504a"); px(g, x + dx + ancho - 8, y + 1, 1, 4, "#5a504a"); }
         }
+        px(g, x + 2, y + 9, ancho - 4, 1, "rgba(0,0,0,.3)");
+        return;
+    }
+    if (mundo === 7) {
+        // (v215) Un hongo de repisa (como los que crecen en los troncos): blando, con láminas debajo.
+        const dx = tiembla ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        px(g, x + dx, y, ancho, 6, "#5a4028");
+        px(g, x + dx, y, ancho, 2, "#a07a4a");
+        px(g, x + dx, y, ancho, 1, "#c9a06a");
+        for (let i = 2; i < ancho - 1; i += 2) px(g, x + dx + i, y + 6, 1, 2 + (i % 4 === 0 ? 1 : 0), "#3a2818");   // las láminas
+        if (tiembla) { px(g, x + dx + 5, y + 2, 1, 3, "#2a1a10"); px(g, x + dx + ancho - 7, y + 1, 1, 4, "#2a1a10"); }
+        px(g, x + 2, y + 10, ancho - 4, 1, "rgba(0,0,0,.3)");
+        return;
+    }
+    if (mundo === 8) {
+        // (v215) Una losa negra que flota, con una runa violeta en el medio.
+        const dx = tiembla ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        px(g, x + dx, y, ancho, 7, "#120d1c");
+        px(g, x + dx, y, ancho, 5, "#2a2236");
+        px(g, x + dx, y, ancho, 1, "#4e4760");
+        px(g, x + dx + Math.floor(ancho / 2) - 2, y + 2, 4, 1, "#8b5cf6");
+        if (tiembla) { px(g, x + dx + 6, y + 1, 1, 4, "#05030a"); px(g, x + dx + ancho - 8, y + 2, 1, 3, "#05030a"); }
         px(g, x + 2, y + 9, ancho - 4, 1, "rgba(0,0,0,.3)");
         return;
     }
@@ -1287,6 +1543,10 @@ export function crearPintor(partida, imagenes = {}) {
                 else if (letra === "B") pintarLadrillo(g, x, y, mundo);
                 else if (letra === "~") pintarLava(g, x, y, c, reloj, pal, P.celda(n, c, f - 1) !== "~");
                 else if (letra === "T") pintarAntorcha(g, x, y, reloj, mundo);
+                else if (letra === "H") {
+                    const s = partida.setas.find((k) => k.c === c && k.f === f);
+                    pintarSeta(g, x, y, reloj, s ? (s.t < 0.08 ? s.t / 0.08 : Math.max(0, 1 - (s.t - 0.08) / 0.3)) : 0);
+                }
                 else if (pintarBloqueRunico(g, x, y, letra)) pintarDestelloDelBloque(g, x, y, letra, reloj);
             }
         }
@@ -1297,6 +1557,19 @@ export function crearPintor(partida, imagenes = {}) {
             if (k.c < c0 || k.c > c1) continue;
             const firme = P.celda(n, k.c, k.f) === "A";
             pintarRuna(g, k.c * CELDA - camX, k.f * CELDA - camY, k.grupo, firme, P.compasFalta(k.grupo, reloj, periodo), reloj);
+        }
+        // (v215) Los puentes de luz (firmes o apagados) y los espejos negros.
+        if (n.luces.length) {
+            const h = partida.heroe;
+            for (const k of n.luces) {
+                if (k.c < c0 || k.c > c1) continue;
+                const d = Math.hypot(k.c * CELDA + 8 - (h.x + h.ancho / 2), k.f * CELDA + 8 - (h.y + h.alto / 2));
+                const cerca = Math.max(0, Math.min(1, 1 - (d - P.LUZ_PUENTE) / 40));
+                pintarPuente(g, k.c * CELDA - camX, k.f * CELDA - camY, P.celda(n, k.c, k.f) === "L", cerca, reloj);
+            }
+        }
+        for (const { a, b } of n.espejos) {
+            for (const e of [a, b]) if (e.c >= c0 && e.c <= c1) pintarEspejo(g, e.c * CELDA - camX, (e.f - 1) * CELDA - camY, reloj);
         }
 
         // Las cosas del nivel: plataformas, cofres, estandartes, reliquias y el Arco.
@@ -1389,7 +1662,16 @@ export function crearPintor(partida, imagenes = {}) {
                 } else if (a.tipo === "cristal") {
                     if (Math.sin(reloj * 1.3 + a.fase) > 0.95) { px(g, x - 1, y, 3, 1, "#ffffff"); px(g, x, y - 1, 1, 3, "#ffffff"); }
                 } else if (a.tipo === "escarcha") {
-                    if (Math.sin(reloj * 1.7 + a.fase) > 0.93) px(g, x, y, 1, 1, "#ffffff");
+                    if (Math.sin(reloj * 1.7 + a.fase) > 0.93) px(g, x, y, 1, 1, a.color || "#ffffff");
+                } else if (a.tipo === "hongito") {
+                    // (v215) Un hongo chiquito que brilla y se apaga despacio (si lo pisas, se agacha).
+                    const pisado = Math.abs(a.x - centro) < 6 && Math.abs(pies - a.y) < 4;
+                    const alto = pisado ? 2 : 4;
+                    px(g, x, y - alto, 1, alto, "#cfe8dc");
+                    g.globalAlpha = 0.55 + 0.45 * Math.sin(reloj * 1.5 + a.fase);
+                    px(g, x - 1, y - alto - 1, 3, 1, "#5eead4");
+                    px(g, x, y - alto - 2, 1, 1, "#ccfbf1");
+                    g.globalAlpha = 1;
                 } else if (a.tipo === "alga") {
                     // (v214) Un alga alta que se mece con el agua (más arriba, más se mueve); si pasas, se aparta.
                     let empuje = 0;
@@ -1530,8 +1812,21 @@ export function crearPintor(partida, imagenes = {}) {
         let y = e.y + e.alto - lado;   // los pies del dibujo, en los pies de la caja
         let voltear = e.mira < 0;      // las criaturas de la Torre miran a la derecha
         let alReves = false;
-        if (e.conducta === "trampa") {
-            // La raíz asoma de la urna: solo se ve lo que ya salió.
+        const recorta = e.conducta === "trampa" || e.conducta === "gusano";
+        if (e.conducta === "gusano" && e.vivo && e.salida <= 0.02) {
+            // (v215) Bajo tierra: solo se ve la tierra que se levanta (y, antes de asomar, tiembla y salta tierra).
+            const mx = Math.round(e.x + e.ancho / 2 - camX);
+            const my = Math.round(e.y + e.alto - camY);
+            const tiembla = e.estado === "tiembla";
+            const sacude = tiembla ? (Math.floor(reloj * 30) % 2 ? 1 : -1) : 0;
+            const ancho = tiembla ? 14 : 10;
+            px(g, mx - ancho / 2 + sacude, my - 2, ancho, 2, "#3a2c20");
+            px(g, mx - ancho / 2 + 2 + sacude, my - 3, ancho - 4, 1, "#4a3826");
+            if (tiembla && Math.floor(reloj * 12) % 2) { px(g, mx - 5, my - 6, 1, 1, "#6b5a44"); px(g, mx + 4, my - 7, 1, 1, "#6b5a44"); }
+            return;
+        }
+        if (recorta) {
+            // La raíz asoma de la urna (y el gusano, de la tierra): solo se ve lo que ya salió.
             if (e.salida <= 0.02) return;
             y = e.y + e.def.alto - lado * e.salida - 2;
             g.save();
@@ -1566,11 +1861,18 @@ export function crearPintor(partida, imagenes = {}) {
             g.fillStyle = e.def.disparo === "esquirla" ? "rgba(186,230,253,.5)" : "rgba(251,146,60,.5)";
             g.fillRect(Math.round(x - camX) - 2, Math.round(y - camY) - 2, lado + 4, lado + 4);
         }
-        if (e.conducta === "ascua" && e.estado === "espera") { if (e.conducta === "trampa") g.restore(); return; }
+        if (e.conducta === "hongo" && e.vivo && e.hincha > 0) {   // (v215) el hongo se hincha antes de soltar esporas
+            const k = e.hincha;
+            ancho = Math.round(lado * (1 + 0.14 * k));
+            alto = Math.round(lado * (1 + 0.1 * k));
+            x -= (ancho - lado) / 2 + (k > 0.7 && Math.floor(reloj * 30) % 2 ? 1 : 0);
+            y = e.y + e.alto - alto;
+        }
+        if (e.conducta === "ascua" && e.estado === "espera") return;
         // Los que caminan dan un saltito en cada paso (así se ven vivos, no deslizándose).
         const camina = e.vivo && e.enSuelo && Math.abs(e.vx) > 1 && (e.conducta === "caminante" || (e.conducta === "caparazon" && e.estado === "normal"));
         if (camina) y -= Math.floor(reloj * 7 + e.origen.x * 0.1) % 2;
-        if (e.vivo && e.enSuelo && e.conducta !== "trampa") {   // su sombra
+        if (e.vivo && e.enSuelo && !recorta) {   // su sombra
             g.globalAlpha = 0.3;
             px(g, Math.round(e.x + 1 - camX), Math.round(e.y + e.alto - camY) - 1, e.ancho - 2, 2, "#05030a");
             g.globalAlpha = 1;
@@ -1580,11 +1882,12 @@ export function crearPintor(partida, imagenes = {}) {
         g.save();
         g.translate(sx + ancho / 2, sy + alto / 2);
         g.scale(voltear ? -1 : 1, alReves ? -1 : 1);
+        if (e.conducta === "velada") g.globalAlpha = e.alfa ?? 1;   // (v215) con el velo, casi no se ve
         if (imagen) g.drawImage(imagen, -ancho / 2, -alto / 2, ancho, alto);
         else px(g, -ancho / 2, -alto / 2, ancho, alto, "#7c3aed");
         if (e.golpeEn !== undefined && reloj - e.golpeEn < 0.12 && imagen) g.drawImage(blancoDe(e.def.id), -ancho / 2, -alto / 2, ancho, alto);   // le dio el fuego
         g.restore();
-        if (e.conducta === "trampa") g.restore();
+        if (recorta) g.restore();
     }
 
     function pintarJefe(g, j, camX, camY, reloj) {
@@ -1601,8 +1904,10 @@ export function crearPintor(partida, imagenes = {}) {
         else if (j.inmune > 0 && Math.floor(reloj * 16) % 2) g.globalAlpha = 0.4;
         const alfa = j.alfa ?? 1;   // (v213) el Archivista se desvanece y reaparece
         g.globalAlpha *= alfa;
-        const temblando = j.vencido ? Math.round(Math.sin(reloj * 60) * 2) : 0;   // al caer vencido, tiembla
-        if (jefeImagen && (alfa < 1 || (j.vencido && (j.especie === "archivista" || j.especie === "marea")))) {
+        // Al caer vencido, tiembla. (v215) El Árbol Hueco también, cuando sacude la copa o levanta las ramas.
+        const sacude = !j.vencido && j.especie === "arbol" && ((j.estado === "bellotas" && j.t < 0.5) || (j.estado === "ramas" && j.t < 0.9));
+        const temblando = j.vencido || sacude ? Math.round(Math.sin(reloj * 60) * (sacude ? 1 : 2)) : 0;
+        if (jefeImagen && (alfa < 1 || (j.vencido && ["archivista", "marea", "rey"].includes(j.especie)))) {
             // Mientras se desvanece (o se deshace, vencido), su dibujo se corta en franjas que ondulan, como tinta en el agua.
             const fuerza = j.vencido ? Math.min(1, j.t / 1.2) : 1 - alfa;
             for (let k = 0; k < lado; k += 3) {
@@ -1629,6 +1934,28 @@ export function crearPintor(partida, imagenes = {}) {
                 }
             }
             g.globalAlpha = 1;
+        }
+        if (j.especie === "rey" && j.estado === "vacia" && !j.vencido) {
+            // (v215) El Rey Hueco «vacía» la Llama: aros dorados que se cierran hacia su cetro.
+            const bx = Math.round(j.x + j.ancho / 2 - camX);
+            const by = Math.round(j.y + j.alto - 6 - camY);
+            for (let k = 0; k < 3; k++) {
+                const r = 4 + ((1 - ((reloj * 1.3 + k / 3) % 1)) * 36);
+                g.globalAlpha = 0.4 * (1 - r / 42);
+                for (let i = 0; i < 14; i++) {
+                    const a = (i / 14) * Math.PI * 2 - reloj;
+                    px(g, Math.round(bx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r * 0.5), 2, 1, "#fde68a");
+                }
+            }
+            g.globalAlpha = 1;
+        }
+        if (j.especie === "arbol" && j.estado === "trabado" && !j.vencido) {
+            // (v215) Las ramas del Árbol Hueco, clavadas en la tierra a los dos lados.
+            const pie = Math.round(j.y + j.alto - camY);
+            for (const lado of [-1, 1]) {
+                const x0 = Math.round(j.x + j.ancho / 2 + lado * 12 - camX);
+                for (let k = 0; k < 14; k++) px(g, x0 + lado * k, pie - 18 + Math.round(k * 1.2), 3, 2, k % 4 ? "#3a2818" : "#5a4028");
+            }
         }
         if (j.vulnerable && !j.vencido) {
             // Aturdido o cansado: estrellitas que giran sobre su cabeza (¡ahora puedes pisarlo!).
@@ -1774,6 +2101,75 @@ export function crearPintor(partida, imagenes = {}) {
                     px(g, x + 11 + salpica, y + p.alto - 6, 2, 2, "#8b5cf6");
                 }
             }
+        } else if (p.tipo === "espora") {
+            // (v215) Una nubecita de esporas: crece y se aclara mientras sube.
+            const edad = 1 - Math.max(0, p.vida) / 2.2;
+            g.globalAlpha = Math.max(0, Math.min(0.8, p.vida * 0.9));
+            const r = 2 + Math.round(edad * 3);
+            for (const [dx, dy] of [[-2, 1], [2, 0], [0, -1]]) circulo(g, x + 4 + dx, y + 4 + dy, r, "#a3c9a0");
+            px(g, x + 3, y + 2, 2, 1, "#e2f5d8");
+            g.globalAlpha = 1;
+        } else if (p.tipo === "raiz" || p.tipo === "mano") {
+            const pie = y + p.alto;
+            const raiz = p.tipo === "raiz";
+            if (p.aviso > 0) {
+                // El aviso: la tierra se raja (raíz) o se abre un charco de sombra (mano) donde va a salir.
+                const crece = 1 - p.aviso / (raiz ? 0.8 : 0.85);
+                g.globalAlpha = 0.5 + crece * 0.45;
+                if (raiz) {
+                    for (let i = 0; i < 4; i++) px(g, x + 2 + i * 3, pie - 1 - Math.floor(ruido(i, Math.floor(reloj * 12)) * crece * 4), 2, 1, "#6b5a44");
+                    px(g, x + 4, pie - 1, 4, 1, "#1c140c");
+                } else {
+                    const w = 4 + Math.round(crece * 10);
+                    px(g, x + 6 - w / 2, pie - 2, w, 2, "#2e1065");
+                    px(g, x + 6 - w / 2 + 1, pie - 2, w - 2, 1, "#7c3aed");
+                }
+                g.globalAlpha = 1;
+            } else {
+                const sube = Math.min(1, (1.4 - p.vida) / 0.12);
+                const baja = Math.min(1, p.vida / 0.25);
+                const largo = Math.round(p.alto * Math.max(0.15, Math.min(sube, baja)));
+                for (let k = 0; k < largo; k++) {
+                    const t = k / p.alto;
+                    const w = raiz ? Math.max(2, Math.round(8 - t * 6)) : 6;
+                    const dx = raiz ? Math.round(Math.sin(k * 0.3 + (p.fase || 0)) * 1.5) : 0;
+                    const cx = x + 6 + dx;
+                    px(g, cx - Math.floor(w / 2), pie - k - 1, w, 1, raiz ? (k % 6 < 2 ? "#5a4028" : "#3a2818") : "#140a24");
+                    if (!raiz) px(g, cx - 3, pie - k - 1, 1, 1, "#7c3aed");
+                    if (raiz && k % 7 === 3) px(g, cx + Math.floor(w / 2), pie - k - 2, 2, 1, "#2a1a10");   // una espina
+                }
+                if (!raiz && largo >= p.alto - 2) {   // los dedos de la mano de sombra
+                    const top = pie - largo;
+                    for (const [dx, l] of [[-4, 4], [-2, 6], [0, 7], [2, 6], [4, 3]]) px(g, x + 6 + dx, top - l, 1, l, "#140a24");
+                    px(g, x + 6 - 4, top - 4, 1, 1, "#a78bfa");
+                    px(g, x + 6, top - 7, 1, 1, "#a78bfa");
+                }
+            }
+        } else if (p.tipo === "bellota") {
+            if (p.aviso > 0) {   // tiembla arriba y su sombra crece en el piso
+                const crece = 1 - Math.min(1, p.aviso / 0.55);
+                const sombra = Math.round(p.sombra - camY);
+                g.globalAlpha = 0.25 + crece * 0.4;
+                px(g, x + 4 - Math.round(2 + crece * 4), sombra - 2, Math.round(4 + crece * 8), 2, "#05030a");
+                g.globalAlpha = 1;
+            }
+            const tiembla = p.aviso > 0 && Math.floor(reloj * 30) % 2 ? 1 : 0;
+            px(g, x + 1 + tiembla, y + 3, 6, 6, "#a16207");
+            px(g, x + 2 + tiembla, y + 4, 2, 3, "#d4a04a");
+            px(g, x + tiembla, y, 8, 4, "#5a3a1a");
+            px(g, x + 3 + tiembla, y - 1, 2, 1, "#3a2410");
+        } else if (p.tipo === "vacio") {
+            // (v215) Un orbe de vacío: negro por dentro, con un aro violeta que gira y una estela.
+            const atras = Math.atan2(p.vy, p.vx) + Math.PI;
+            for (let k = 1; k <= 3; k++) {
+                g.globalAlpha = 0.4 - k * 0.1;
+                circulo(g, x + 5 + Math.cos(atras) * k * 3, y + 5 + Math.sin(atras) * k * 3, 4 - k, "#5b21b6");
+            }
+            g.globalAlpha = 1;
+            circulo(g, x + 5, y + 5, 5, "#7c3aed");
+            circulo(g, x + 5, y + 5, 3, "#05030a");
+            const a = reloj * 8;
+            px(g, Math.round(x + 5 + Math.cos(a) * 4), Math.round(y + 5 + Math.sin(a) * 4), 1, 1, "#ede9fe");
         }
     }
 
@@ -1795,7 +2191,7 @@ export function crearPintor(partida, imagenes = {}) {
             // Una nubecita que se agranda y se desvanece (de nieve en las cumbres, de ceniza en la fortaleza).
             const lado = 2 + Math.round((1 - resto) * 3);
             g.globalAlpha = 0.65 * resto;
-            px(g, x - Math.floor(lado / 2), y - Math.floor(lado / 2), lado, lado, ({ 2: "#8c93b0", 3: "#eef3fb", 4: "#8b7d7b", 5: "#9a8cb0", 6: "#7a9a96" })[mundo] || "#c9b89c");
+            px(g, x - Math.floor(lado / 2), y - Math.floor(lado / 2), lado, lado, ({ 2: "#8c93b0", 3: "#eef3fb", 4: "#8b7d7b", 5: "#9a8cb0", 6: "#7a9a96", 7: "#6b5a44", 8: "#8a7fa0" })[mundo] || "#c9b89c");
             g.globalAlpha = 1;
         } else if (p.tipo === "estrella") {
             // El golpe: una estrella de cuatro puntas que se abre y se apaga en un instante.
@@ -1818,6 +2214,10 @@ export function crearPintor(partida, imagenes = {}) {
             g.globalAlpha = Math.min(0.85, resto * 1.4);
             px(g, x - 1, y, 1, 1, "#a5f3fc"); px(g, x + 1, y, 1, 1, "#a5f3fc");
             px(g, x, y - 1, 1, 1, "#ecfeff"); px(g, x, y + 1, 1, 1, "#a5f3fc");
+            g.globalAlpha = 1;
+        } else if (p.tipo === "espora") {   // (v215) una espora que brilla y se apaga
+            g.globalAlpha = Math.min(0.9, resto * 1.2);
+            px(g, x, y, 1, 1, "#bef264");
             g.globalAlpha = 1;
         } else if (p.tipo === "gota") {     // (v214) una gota que salta al chapotear
             px(g, x, y, 1, 2, "#a5f3fc");
@@ -2009,6 +2409,15 @@ export function crearPintor(partida, imagenes = {}) {
         for (const e of partida.enemigos) if (e.vivo && e.activo && e.def.id === "ascua") luz(e.x + 5 - camX, e.y + 5 - camY, 30, 0.9);
         for (const e of partida.enemigos) if (e.vivo && e.def.id === "aguaviva") luz(e.x + 6 - camX, e.y + 6 - camY, 26, 0.7);   // (v214)
         for (const r of n.respiraderos) if (r.c >= c0 && r.c <= c1) luz(r.c * CELDA + 8 - camX, (r.f + 1) * CELDA - 6 - camY, 30, 0.7);
+        // (v215) Los hongos y las setas del Bosque Hueco; los puentes de luz, los espejos y los orbes del Abismo.
+        if (mundo === 7) {
+            for (let f = 0; f < n.alto; f++) for (let c = c0; c <= c1; c++) if (P.celda(n, c, f) === "H") luz(c * CELDA + 8 - camX, f * CELDA + 10 - camY, 24, 0.6);
+            for (let c = c0; c <= c1; c++) for (const a of vivos[c]) if (a.tipo === "hongito") luz(a.x - camX, a.y - 4 - camY, 14, 0.5);
+            for (const e of partida.enemigos) if (e.vivo && e.def.id === "hongo") luz(e.x + 7 - camX, e.y + 4 - camY, 22, 0.6);
+        }
+        for (const k of n.luces) if (k.c >= c0 && k.c <= c1 && P.celda(n, k.c, k.f) === "L") luz(k.c * CELDA + 8 - camX, k.f * CELDA + 8 - camY, 24, 0.75);
+        for (const { a, b } of n.espejos) for (const e of [a, b]) luz(e.c * CELDA + 8 - camX, e.f * CELDA - camY, 28, 0.55);
+        for (const p of partida.proyectiles) if (p.tipo === "vacio" || (p.tipo === "mano" && !p.aviso)) luz(p.x + p.ancho / 2 - camX, p.y + p.alto / 2 - camY, 16, 0.5);
         if (n.meta) luz(n.meta.c * CELDA + 8 - camX, (n.meta.f - 1) * CELDA - camY, partida.metaAbierta ? 60 : 30);
         for (const k of partida.controles) if (k.activo) luz(k.c * CELDA + 8 - camX, (k.f - 1) * CELDA - camY, 40, 0.8);
         const j = partida.jefe;
@@ -2019,12 +2428,14 @@ export function crearPintor(partida, imagenes = {}) {
 
     // Las luces que suman (encima de todo): el halo tibio de las antorchas, la lava, el fuego y los cristales.
     function pintarLuces(g, camX, camY, reloj, c0, c1) {
+        const h0 = partida.heroe;
         for (let f = 0; f < n.alto; f++) {
             for (let c = c0; c <= c1; c++) {
                 const letra = P.celda(n, c, f);
                 if (letra !== "T" && letra !== "~") continue;
                 if (oculta(c, f)) continue;
-                if (letra === "T" && mundo === 6) brillar(g, [94, 234, 212], 26, c * CELDA + 8 - camX, f * CELDA + 6 - camY, 0.4 + 0.08 * Math.sin(reloj * 2.2 + c));
+                if (letra === "T" && (mundo === 6 || mundo === 7)) brillar(g, [94, 234, 212], 26, c * CELDA + 8 - camX, f * CELDA + 6 - camY, 0.4 + 0.08 * Math.sin(reloj * 2.2 + c));
+                else if (letra === "T" && mundo === 8) brillar(g, [167, 139, 250], 26, c * CELDA + 8 - camX, f * CELDA + 3 - camY, 0.42 + 0.1 * Math.sin(reloj * 9 + c));
                 else if (letra === "T") brillar(g, [251, 146, 60], 26, c * CELDA + 8 - camX, f * CELDA + 1 - camY, 0.42 + 0.1 * Math.sin(reloj * 13 + c));
                 else if (c % 2 === 0 && P.celda(n, c, f - 1) !== "~") brillar(g, pal.luzTinta || [251, 120, 40], 22, c * CELDA + 16 - camX, f * CELDA + 2 - camY, 0.4 + 0.12 * Math.sin(reloj * 2 + c));
             }
@@ -2044,6 +2455,24 @@ export function crearPintor(partida, imagenes = {}) {
             if (e.vivo && e.activo && e.def.id === "aguaviva") brillar(g, [196, 181, 253], 16, e.x + 6 - camX, e.y + 6 - camY, 0.3 + 0.2 * (e.latido || 0));
         }
         for (const r of n.respiraderos) if (r.c >= c0 && r.c <= c1) brillar(g, [94, 234, 212], 12, r.c * CELDA + 8 - camX, (r.f + 1) * CELDA - 4 - camY, 0.3);
+        // (v215) Setas, hongos, puentes de luz (los apagados, apenas: así se ve su contorno en la oscuridad) y espejos.
+        if (mundo === 7) {
+            for (let f = 0; f < n.alto; f++) for (let c = c0; c <= c1; c++) if (P.celda(n, c, f) === "H") brillar(g, [94, 234, 212], 12, c * CELDA + 8 - camX, f * CELDA + 9 - camY, 0.28);
+            for (let c = c0; c <= c1; c++) for (const a of vivos[c]) if (a.tipo === "hongito") brillar(g, [94, 234, 212], 8, a.x - camX, a.y - 5 - camY, 0.22 + 0.15 * Math.sin(reloj * 1.5 + a.fase));
+            for (const e of partida.enemigos) if (e.vivo && e.activo && e.def.id === "hongo") brillar(g, [190, 242, 100], 14, e.x + 7 - camX, e.y + 4 - camY, 0.2 + 0.25 * (e.hincha || 0));
+        }
+        if (n.luces.length) {
+            const hx = h0.x + h0.ancho / 2;
+            const hy = h0.y + h0.alto / 2;
+            for (const k of n.luces) {
+                if (k.c < c0 || k.c > c1) continue;
+                const firme = P.celda(n, k.c, k.f) === "L";
+                if (firme) brillar(g, [253, 224, 138], 16, k.c * CELDA + 8 - camX, k.f * CELDA + 8 - camY, 0.3);
+                else if (Math.hypot(k.c * CELDA + 8 - hx, k.f * CELDA + 8 - hy) < 200) brillar(g, [167, 139, 250], 9, k.c * CELDA + 8 - camX, k.f * CELDA + 8 - camY, 0.12);
+            }
+        }
+        for (const { a, b } of n.espejos) for (const e of [a, b]) brillar(g, [167, 139, 250], 18, e.c * CELDA + 8 - camX, e.f * CELDA - camY, 0.25 + 0.08 * Math.sin(reloj * 2 + e.c));
+        for (const p of partida.proyectiles) if (p.tipo === "vacio") brillar(g, [167, 139, 250], 12, p.x + 5 - camX, p.y + 5 - camY, 0.45);
         for (const k of partida.cadenas) brillar(g, [251, 146, 60], 30, k.cx + Math.cos(k.angulo) * 30 - camX, k.cy + Math.sin(k.angulo) * 30 - camY, 0.35);
         for (const r of n.reliquias) if (!partida.reliquias.has(r.i) && !oculta(r.c, r.f)) brillar(g, [251, 191, 36], 18, r.c * CELDA + 8 - camX, r.f * CELDA + 8 - camY, 0.4 + 0.15 * Math.sin(reloj * 3));
         if (n.meta && partida.metaAbierta) brillar(g, [253, 186, 116], partida.fase === "meta" ? 60 : 36, n.meta.c * CELDA + 8 - camX, (n.meta.f - 1) * CELDA - camY, partida.fase === "meta" ? 0.8 : 0.4);
@@ -2110,7 +2539,7 @@ export function crearPintor(partida, imagenes = {}) {
 }
 
 // Las letras que se pintan en CADA cuadro (son animadas o pueden cambiar): no van en el lienzo del terreno.
-const ANIMADAS = new Set(["o", "?", "!", "*", "$", "u", "B", "~", "T"]);
+const ANIMADAS = new Set(["o", "?", "!", "*", "$", "u", "B", "~", "T", "H"]);
 const SOLIDAS_PARA_BORDES = (l) => l === "#" || l === "=" || l === "%" || l === "I" || l === "B" || l === "u";
 
 // pareceMuro(c, f) = true si esa celda es parte de un escondite sin descubrir (desde afuera se ve como pared).
@@ -2169,6 +2598,14 @@ export function miniaturaDeMundo(mundo, ancho = 240, alto = 96) {
             const by = superficie + 10 + ((i * 13) % 30);
             px(g, bx - 1, by, 1, 1, "#a5f3fc"); px(g, bx + 1, by, 1, 1, "#a5f3fc"); px(g, bx, by - 1, 1, 1, "#a5f3fc"); px(g, bx, by + 1, 1, 1, "#a5f3fc");
         }
+    }
+    if (mundo === 7) {   // (v215) y unas setas saltarinas
+        pintarSeta(g, 4 * CELDA, alto - 30, 0.3);
+        pintarSeta(g, 9 * CELDA, alto - 30, 1.3);
+    }
+    if (mundo === 8) {   // (v215) y un puente de luz con un espejo negro
+        for (let c = 6; c < 10; c++) pintarPuente(g, c * CELDA, alto - 46, true, 1, 0.3);
+        pintarEspejo(g, 12 * CELDA, alto - 46, 0.6);
     }
     g.drawImage(crearLuzDePantalla(mundo, ancho, alto), 0, 0);
     return l;

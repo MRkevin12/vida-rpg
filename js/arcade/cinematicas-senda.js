@@ -1,5 +1,5 @@
 // cinematicas-senda.js — (v214) Las cinemáticas de «La Senda del Reino»: al llegar a cada mundo, antes de cada jefe
-// y al vencerlo (la última, al vencer a la Bestia de las Mareas, es el final de toda la Senda).
+// y al vencerlo (la última, al vencer al Rey Hueco, es el final de toda la Senda; v215).
 //
 // Solo datos, como cinematicas-reino.js: las reproduce el mismo reproductor de la Torre (torre/cine.js).
 //   · fondo "senda-3" = el paisaje del Mundo 3, dibujado por la Senda (dibujo-plataformas.js › escenaDeMundo).
@@ -32,7 +32,7 @@ const tu = (x = 34, extra = {}) => ({ quien: "heroe", x, ...extra });
 const jefe = (x = 70, extra = {}) => ({ quien: "criatura", x, ...extra });
 
 // El aire de cada mundo (una capa que se mueve encima de la escena: ver cine.js).
-const AMBIENTE = { 1: "chispas", 2: "chispas", 3: "lluvia", 4: "chispas", 5: "niebla", 6: "niebla" };
+const AMBIENTE = { 1: "chispas", 2: "chispas", 3: "lluvia", 4: "chispas", 5: "niebla", 6: "niebla", 7: "chispas", 8: "niebla" };
 
 // Lo que une un mundo con el anterior (se lee al llegar).
 const LLEGADA = {
@@ -42,6 +42,8 @@ const LLEGADA = {
     4: "Desde la cumbre partida se ve la fortaleza en llamas. Allí ardía la Llama antes de que el reino la olvidara.",
     5: "Bajo el trono vacío, una escalera baja hacia el olor del papel viejo. Alguien pasa páginas sin parar.",
     6: "Por la grieta del Archivo, la tinta se aclara hasta volverse agua. Abajo, un mar quieto guarda una ciudad entera.",
+    7: "Bajo el fondo del mar, la grieta se llena de raíces. El rastro de ceniza fría se pierde entre hongos que brillan solos.",
+    8: "La escalera del Árbol baja y baja hasta que ya no hay paredes. Abajo, en el vacío, algo late como un corazón.",
 };
 
 // Lo que dice (o hace) cada jefe cuando llegas.
@@ -52,6 +54,8 @@ const AMENAZA = {
     demonio: "«Esta Llama ahora es mía. Ven a quitármela, si te atreves.»",
     archivista: "«Olvidar es la única piedad que queda. Déjame borrarte a ti también, {n}.»",
     marea: "La Bestia abre un ojo del tamaño de una puerta. El mar entero respira con ella.",
+    arbol: "Las ramas crujen. Desde el hueco del tronco, una voz de madera vieja: «Lo vacío también es mío».",
+    rey: "«Yo también subí, {n}. Y un día entendí que la Llama solo pesa. Déjala aquí, conmigo, y descansa.»",
 };
 
 // Al entrar por primera vez a un mundo (en su primer nivel).
@@ -106,7 +110,7 @@ export function cinematicaDeVictoria(def, nombre) {
         // El final de toda la Senda.
         tomas.push(
             { fondo: "senda-4", actores: [tu(50)], camara: "arriba", ambiente: "chispas", sonido: "campana",
-              texto: "Arriba, la Llama arde en lo alto de la fortaleza. Su luz baja piso por piso, por el Archivo y por el mar, hasta el fondo de Velmar.", ms: 6400 },
+              texto: "Arriba, la Llama arde en lo alto de la fortaleza. Su luz baja piso por piso: por el Archivo, por el mar y por el bosque, hasta el fondo del abismo.", ms: 6400 },
             { fondo: "senda-1", actores: [tu(40, { anim: "cine-camina" })], camara: "derecha", ambiente: "chispas", sonido: "cursor",
               texto: "En los Campos del Alba, el último Vigía mira la luz y sonríe: «El reino vuelve a decir tu nombre, {n}. Esa era la Senda».", ms: 6400 },
             { fondo: "senda-1", actores: [tu(50)], camara: "zoom", efecto: "destello", ambiente: "chispas", sonido: "logro",

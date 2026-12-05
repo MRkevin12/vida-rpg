@@ -70,6 +70,24 @@ export const PALETAS = {
         agua: [30, 110, 140], luzMar: [94, 234, 212],
         oscuridad: 0.38,
     },
+    7: {   // (v215) El Bosque Hueco: tierra de raíces casi negra, musgo y la luz verde azulada de los hongos
+        cielo: ["#030507", "#060b0d", "#091312", "#0c1a17", "#10221c"],
+        lejos: "#0c1a17", medio: "#09130f", cerca: "#040908", niebla: [70, 130, 110],
+        tierra: ["#2a2018", "#1c150f", "#3a2c20"], borde: ["#7fbf8a", "#3f7a52", "#244a34"],
+        piedra: ["#7a7266", "#5a544a", "#3e3a33", "#26231f"], ladrillo: ["#5a4632", "#463624", "#1c140c"],
+        tabla: ["#7a5a3a", "#5a4028", "#352418"], musgo: ["#7fbf8a", "#3f7a52"],
+        luzHongo: [110, 240, 200],
+        oscuridad: 0.5,
+    },
+    8: {   // (v215) El Corazón del Abismo: piedra negra violácea, ceniza y una luz violeta que late
+        cielo: ["#020104", "#05030a", "#0a0614", "#110a1e", "#170d28"],
+        lejos: "#120a20", medio: "#0b0616", cerca: "#05030b", niebla: [90, 60, 140],
+        tierra: ["#1a1522", "#110d18", "#2a2236"], borde: ["#b9a8d9", "#6d5a96", "#3a2e56"],
+        piedra: ["#6e6680", "#4e4760", "#353046", "#1c1928"], ladrillo: ["#3a2e4a", "#2a2036", "#120c1a"],
+        tabla: ["#5a4a6a", "#40344e", "#261e30"],
+        luzAbismo: [196, 181, 253],
+        oscuridad: 0.62,
+    },
 };
 
 
@@ -824,7 +842,185 @@ function fondoMar(alto, pal) {
     ];
 }
 
-const FONDOS = { 1: fondoAlba, 2: fondoMinas, 3: fondoCumbres, 4: fondoFortaleza, 5: fondoArchivo, 6: fondoMar };
+// (v215) El Bosque Hueco: un bosque al revés. Raíces enormes que cuelgan del techo, setas gigantes con la parte de
+// abajo del sombrero encendida, matas de hongos que brillan y, adelante, raíces que forman arcos.
+function fondoBosque(alto, pal) {
+    const base = alto;
+    // 1. El techo de la caverna, del que cuelgan raíces gruesas (las puntas, a veces, brillan).
+    const [techo, gt] = capa(alto);
+    const [brilloTecho, gbt] = capa(alto);
+    px(gt, 0, 0, ANCHO_FONDO, 10, "#030606");
+    for (let i = 0; i < 16; i++) {
+        const x0 = Math.floor(ruido(i, 1, 71) * ANCHO_FONDO);
+        const largo = 40 + Math.floor(ruido(i, 2, 71) * (alto * 0.45));
+        const grueso = 3 + Math.floor(ruido(i, 3, 71) * 5);
+        for (let y = 0; y < largo; y++) {
+            const w = Math.max(1, Math.round(grueso * (1 - y / largo)));
+            const x = Math.round(x0 + Math.sin(y * 0.06 + i) * 6);
+            px(gt, x - Math.floor(w / 2), y, w, 1, y % 13 < 2 ? "#0b1512" : "#07100e");
+            if (y % 22 === 11 && w > 2) linea(gt, x, y, x + (i % 2 ? 7 : -7), y + 10, 1, "#07100e");   // raicillas
+        }
+        if (ruido(i, 4, 71) < 0.5) {
+            const x = Math.round(x0 + Math.sin(largo * 0.06 + i) * 6);
+            px(gt, x, largo, 1, 2, "#6ee7b7");
+            gbt.drawImage(halo([110, 240, 200], 8), x - 8, largo - 7);
+        }
+    }
+    // 2. Las setas gigantes, lejos: el tallo, el sombrero y, debajo, las láminas que brillan.
+    const [setas, gs] = capa(alto);
+    const [brilloSetas, gbs] = capa(alto);
+    const color = "#10231f";
+    for (let k = 0; k < 6; k++) {
+        const cx = 30 + k * 86 + Math.floor(ruido(k, 72) * 30);
+        const altoSeta = 50 + Math.floor(ruido(k, 73) * 60);
+        const radio = 16 + Math.floor(ruido(k, 74) * 18);
+        const pie = base;
+        px(gs, cx - 3, pie - altoSeta, 6 + (k % 2), altoSeta, color);
+        px(gs, cx - 3, pie - altoSeta, 1, altoSeta, "#16302a");   // el tallo, con un filo de luz
+        const alto = Math.round(radio * 0.6);
+        for (let y = 0; y < alto; y++) {   // el sombrero: media cúpula aplastada, con su borde algo más claro
+            const w = Math.round(Math.sqrt(1 - (y / alto) ** 2) * radio);
+            px(gs, cx - w, pie - altoSeta - y, w * 2, 1, color);
+            px(gs, cx - w, pie - altoSeta - y, 1, 1, "#1b3a33");
+            px(gs, cx + w - 1, pie - altoSeta - y, 1, 1, "#1b3a33");
+        }
+        px(gs, cx - 2, pie - altoSeta - alto, 4, 1, "#1b3a33");
+        // Las láminas encendidas, debajo del sombrero: rayitas que se acortan hacia el borde (una lente de luz,
+        // no una raya punteada que parezca una plataforma).
+        for (let x = -radio + 2; x < radio - 2; x++) {
+            if (Math.abs(x) < 3) continue;   // ahí está el tallo
+            const largo = 1 + Math.round((1 - Math.abs(x) / radio) * 3);
+            const tono = ruido(k, x + 30, 75) < 0.5 ? "#1a8f80" : "#2f9e6e";
+            px(gs, cx + x, pie - altoSeta + 1, 1, largo, tono);
+            if (x % 2) px(gbs, cx + x, pie - altoSeta + 1, 1, largo, tono);
+        }
+        gbs.drawImage(halo([110, 240, 200], radio + 8), cx - radio - 8, pie - altoSeta - radio + 2);
+    }
+    bruma(gs, base - 100, 100, pal.niebla, 0.3);
+    // 3. El suelo del bosque: lomas con matas de hongos que brillan y helechos pálidos.
+    const [medio, gm] = capa(alto);
+    const [brilloMedio, gbm] = capa(alto);
+    const ym = (x) => base - 22 + ondas(x, 0.4, [[2, 6, 0], [7, 3, 0.4]]);
+    perfil(gm, pal.medio, base, ym);
+    for (let i = 0; i < 14; i++) {   // matas de hongos
+        const x = Math.floor(ruido(i, 76) * ANCHO_FONDO);
+        const pie = Math.round(ym(x));
+        for (let k = 0; k < 3; k++) {
+            const hx = x + k * 4 - 4;
+            const h = 3 + Math.floor(ruido(i, k + 77) * 5);
+            px(gm, hx, pie - h, 1, h, "#16302a");
+            const tono = (i + k) % 3 === 0 ? "#5eead4" : "#a7f3d0";
+            for (const g of [gm, gbm]) { px(g, hx - 1, pie - h - 1, 3, 1, tono); px(g, hx, pie - h - 2, 1, 1, tono); }
+        }
+        gbm.drawImage(halo([110, 240, 200], 12), x - 12, pie - 16);
+    }
+    for (let i = 0; i < 18; i++) {   // helechos: abanicos de líneas finas
+        const x = Math.floor(ruido(i, 79) * ANCHO_FONDO);
+        const pie = Math.round(ym(x));
+        for (let r = -2; r <= 2; r++) linea(gm, x, pie, x + r * 4, pie - 9 + Math.abs(r) * 2, 1, "#0f2420");
+    }
+    bruma(gm, base - 60, 60, pal.niebla, 0.2);
+    // 4. Adelante: raíces que salen de la tierra y vuelven a entrar (arcos) y hongos sueltos.
+    const [cerca, gk] = capa(alto);
+    const [brilloCerca, gbk] = capa(alto);
+    const yk = (x) => base - 8 + ondas(x, 0.8, [[4, 3, 0], [10, 1.5, 0.3]]);
+    perfil(gk, pal.cerca, base, yk);
+    for (let i = 0; i < 6; i++) {
+        const x = 20 + i * 86 + Math.floor(ruido(i, 81) * 30);
+        const ancho = 20 + Math.floor(ruido(i, 82) * 26);
+        const altoArco = 10 + Math.floor(ruido(i, 83) * 16);
+        for (let k = 0; k <= 30; k++) {
+            const a = Math.PI * (k / 30);
+            px(gk, Math.round(x + ancho / 2 - Math.cos(a) * ancho / 2), Math.round(yk(x) - Math.sin(a) * altoArco), 3, 3, "#060d0b");
+        }
+    }
+    for (let i = 0; i < 8; i++) {
+        const x = Math.floor(ruido(i, 84) * ANCHO_FONDO);
+        const pie = Math.round(yk(x));
+        px(gk, x, pie - 4, 1, 4, "#0e1d19");
+        for (const g of [gk, gbk]) px(g, x - 1, pie - 5, 3, 1, "#99f6e4");
+    }
+    return [
+        { lienzo: techo, factor: 0.04, brillo: brilloTecho },
+        { lienzo: setas, factor: 0.12, brillo: brilloSetas },
+        { lienzo: medio, factor: 0.26, brillo: brilloMedio },
+        { lienzo: cerca, factor: 0.5, brillo: brilloCerca },
+    ];
+}
+
+// (v215) El Corazón del Abismo: el vacío. Un resplandor violeta que late a lo lejos (el corazón), rocas que flotan
+// colgando cadenas, las torres rotas de los primeros Vigías con una corona sin rey y, adelante, agujas negras con
+// grietas que brillan.
+function fondoAbismo(alto, pal) {
+    const base = alto;
+    // 1. El vacío: motas lejanas y el corazón (un resplandor grande que late con la capa de brillos).
+    const [vacio, gv] = capa(alto);
+    const [brilloVacio, gbv] = capa(alto);
+    estrellas(gv, 50, alto * 0.8, 91);
+    for (const x of [120, 380]) {
+        const y = Math.round(alto * 0.42);
+        gbv.drawImage(halo([140, 90, 220], 70), x - 70, y - 70);
+        gbv.drawImage(halo([220, 180, 255], 22), x - 22, y - 22);
+        circulo(gv, x, y, 5, "#1a0f2c");
+    }
+    // 2. Rocas que flotan, con la punta hacia abajo, y alguna cadena que cuelga.
+    const [islas, gi] = capa(alto);
+    for (let k = 0; k < 7; k++) {
+        const cx = 20 + k * 74 + Math.floor(ruido(k, 92) * 30);
+        const cy = 30 + Math.floor(ruido(k, 93) * (alto * 0.4));
+        const ancho = 18 + Math.floor(ruido(k, 94) * 26);
+        const hondo = 14 + Math.floor(ruido(k, 95) * 22);
+        for (let y = 0; y < hondo; y++) {
+            const w = Math.max(1, Math.round(ancho * (1 - y / hondo)));
+            px(gi, cx - Math.floor(w / 2) + Math.round(Math.sin(y * 0.4 + k) * 1), cy + y, w, 1, "#0d0818");
+        }
+        px(gi, cx - Math.floor(ancho / 2), cy - 2, ancho, 2, "#140c24");
+        if (k % 2 === 0) for (let y = 0; y < 24; y += 3) px(gi, cx + 4, cy + hondo + y, 1, 2, "#140c24");
+    }
+    bruma(gi, base - 120, 120, pal.niebla, 0.25);
+    // 3. Las torres rotas de los primeros Vigías y, en lo alto de una, la corona sin rey (un brillo dorado y frío).
+    const [torres, gt] = capa(alto);
+    const [brilloTorres, gbt] = capa(alto);
+    const yt = (x) => base - 26 + ondas(x, 0.5, [[2, 8, 0], [6, 3, 0.2]]);
+    perfil(gt, pal.medio, base, yt);
+    for (let k = 0; k < 4; k++) {
+        const x = 50 + k * 128 + Math.floor(ruido(k, 96) * 30);
+        const pie = Math.round(yt(x));
+        const altoTorre = 50 + Math.floor(ruido(k, 97) * 60);
+        px(gt, x, pie - altoTorre, 14, altoTorre, "#0c0716");
+        for (let i = 0; i < 7; i++) px(gt, x + Math.floor(ruido(k, 98 + i) * 14), pie - altoTorre - 1 - Math.floor(ruido(k, 105 + i) * 6), 2, 6, "#0c0716");   // el borde roto
+        px(gt, x + 5, pie - altoTorre + 12, 3, 5, "#05030a");   // una ventana
+        if (k === 1) {   // la corona, flotando sobre la torre
+            const cx = x + 7;
+            const cy = pie - altoTorre - 18;
+            for (const g of [gt, gbt]) {
+                px(g, cx - 6, cy, 13, 3, "#a68a4a");
+                for (const dx of [-6, -2, 2, 6]) px(g, cx + dx, cy - 3, 1, 3, "#a68a4a");
+            }
+            gbt.drawImage(halo([230, 200, 130], 16), cx - 16, cy - 14);
+        }
+    }
+    bruma(gt, base - 70, 70, pal.niebla, 0.22);
+    // 4. Adelante: agujas negras que suben, con grietas violetas que brillan.
+    const [cerca, gk] = capa(alto);
+    const [brilloCerca, gbk] = capa(alto);
+    const yk = (x) => base - 10 + ondas(x, 0.9, [[5, 3, 0], [12, 1.5, 0.6]]);
+    perfil(gk, pal.cerca, base, yk);
+    puntas(gk, pal.cerca, 22, 34, base - 6, 99, -1);
+    for (let i = 0; i < 10; i++) {
+        const x = Math.floor(ruido(i, 100) * ANCHO_FONDO);
+        const y = Math.round(yk(x)) - 3 - Math.floor(ruido(i, 101) * 8);
+        for (const g of [gk, gbk]) { px(g, x, y, 1, 3, "#a78bfa"); px(g, x + 1, y + 3, 1, 2, "#7c3aed"); }
+    }
+    return [
+        { lienzo: vacio, factor: 0.03, brillo: brilloVacio },
+        { lienzo: islas, factor: 0.1 },
+        { lienzo: torres, factor: 0.22, brillo: brilloTorres },
+        { lienzo: cerca, factor: 0.45, brillo: brilloCerca },
+    ];
+}
+
+const FONDOS = { 1: fondoAlba, 2: fondoMinas, 3: fondoCumbres, 4: fondoFortaleza, 5: fondoArchivo, 6: fondoMar, 7: fondoBosque, 8: fondoAbismo };
 
 export function crearFondos(mundo, alto) {
     const pal = PALETAS[mundo];
@@ -1036,6 +1232,40 @@ export function pintarAmbiente(g, mundo, camX, ancho, alto, reloj) {
             g.globalAlpha = (brillo - 0.6) * 0.5;
             px(g, fx - 3, fy, 7, 1, "#99f6e4");
         }
+    } else if (mundo === 7) {
+        // (v215) Esporas que brillan: suben despacio haciendo eses y se encienden y apagan…
+        for (let i = 0; i < 18; i++) {
+            const cerca = i < 5;
+            const fy = alto - envolver(ruido(i, 3) * alto + reloj * (cerca ? 7 : 4), alto + 8) + 4;
+            const fx = x(i, Math.sin(reloj * 0.4 + i) * 3, cerca ? 0.85 : 0.45) + Math.sin(reloj * 1.1 + i * 1.9) * 5;
+            g.globalAlpha = (cerca ? 0.55 : 0.3) * (0.5 + 0.5 * Math.sin(reloj * 1.7 + i * 2.3));
+            px(g, fx, fy, cerca ? 2 : 1, cerca ? 2 : 1, i % 3 ? "#99f6e4" : "#bef264");
+        }
+        // …y polvo de tierra que cae de las raíces del techo.
+        for (let i = 30; i < 40; i++) {
+            const fy = envolver(ruido(i, 3) * alto + reloj * 16, alto);
+            const fx = x(i, 0, 0.6) + Math.sin(reloj + i) * 2;
+            g.globalAlpha = 0.25;
+            px(g, fx, fy, 1, 1, "#8a7a5a");
+        }
+    } else if (mundo === 8) {
+        // (v215) Ceniza que sube del fondo (gris violácea), y alguna mota de luz que se apaga en el vacío.
+        for (let i = 0; i < 24; i++) {
+            const cerca = i < 6;
+            const fy = alto - envolver(ruido(i, 3) * alto + reloj * (cerca ? 10 : 5), alto + 6) + 3;
+            const fx = x(i, Math.sin(reloj * 0.5 + i) * 4, cerca ? 0.9 : 0.4) + Math.sin(reloj * 1.3 + i) * 3;
+            g.globalAlpha = cerca ? 0.45 : 0.25;
+            px(g, fx, fy, cerca ? 2 : 1, 1, i % 4 ? "#8a7fa0" : "#c4b5fd");
+        }
+        for (let i = 40; i < 48; i++) {
+            const brillo = Math.sin(reloj * (0.8 + ruido(i, 5)) + i * 3);
+            if (brillo < 0.7) continue;
+            g.globalAlpha = (brillo - 0.7) * 2;
+            const fx = x(i, 0, 0.2);
+            const fy = ruido(i, 3) * alto * 0.8;
+            px(g, fx - 1, fy, 3, 1, "#ddd6fe");
+            px(g, fx, fy - 1, 1, 3, "#ddd6fe");
+        }
     }
     g.globalAlpha = 1;
 }
@@ -1093,8 +1323,23 @@ export function crearLuzDePantalla(mundo, ancho, alto) {
         d.addColorStop(1, "rgba(8, 40, 80, 0.18)");
         g.fillStyle = d;
         g.fillRect(0, 0, ancho, alto);
+    } else if (mundo === 7) {
+        // (v215) Arriba, la oscuridad de las raíces; abajo, el verde azulado de los hongos.
+        const d = g.createLinearGradient(0, 0, 0, alto);
+        d.addColorStop(0, "rgba(0, 0, 0, 0.12)");
+        d.addColorStop(0.55, "rgba(110, 240, 200, 0)");
+        d.addColorStop(1, "rgba(110, 240, 200, 0.1)");
+        g.fillStyle = d;
+        g.fillRect(0, 0, ancho, alto);
+    } else if (mundo === 8) {
+        // (v215) Un violeta hondo que sube desde abajo, como si el corazón alumbrara desde el fondo.
+        const d = g.createLinearGradient(0, alto, 0, 0);
+        d.addColorStop(0, "rgba(124, 58, 237, 0.16)");
+        d.addColorStop(0.6, "rgba(124, 58, 237, 0)");
+        g.fillStyle = d;
+        g.fillRect(0, 0, ancho, alto);
     }
-    const fuerza = mundo === 2 ? 0.6 : mundo === 4 || mundo === 5 || mundo === 6 ? 0.5 : 0.42;
+    const fuerza = mundo === 2 ? 0.6 : mundo === 8 ? 0.6 : mundo >= 4 ? 0.5 : 0.42;
     const r = Math.hypot(ancho, alto) / 2;
     const v = g.createRadialGradient(ancho / 2, alto * 0.48, r * 0.42, ancho / 2, alto * 0.48, r * 1.05);
     v.addColorStop(0, "rgba(0, 0, 0, 0)");

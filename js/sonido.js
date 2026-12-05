@@ -110,6 +110,15 @@ const SONIDOS = {
     marea:     { onda: "sine",     volumen: 0.03, notas: [[70, 0, 2.2, 58]], ruido: [[0, 2.4, 300, 0.1, 160, "lowpass"]] },
     burbujas:  { onda: "sine",     volumen: 0.03, notas: [[380, 0, 0.06, 520], [300, 0.09, 0.06, 430], [420, 0.17, 0.06, 560]] },
     tentaculo: { onda: "sawtooth", volumen: 0.06, notas: [[90, 0, 0.35, 45]], ruido: [[0, 0.35, 600, 0.2, 150, "lowpass"]] },
+    // (v215) El Bosque Hueco y el Corazón del Abismo: madera, tierra, hongos y un latido hondo.
+    seta:      { onda: "sine",     volumen: 0.07, notas: [[170, 0, 0.05, 120], [260, 0.05, 0.14, 520]] },     // la seta se aplasta y te lanza
+    espora:    { onda: "sine",     volumen: 0.012, notas: [[240, 0, 0.05]], ruido: [[0, 0.32, 2200, 0.1, 900, "bandpass"]] },   // un «puf» blando
+    excavar:   { onda: "sine",     volumen: 0.03, notas: [[60, 0, 0.35, 48]], ruido: [[0, 0.4, 420, 0.16, 180, "lowpass"]] },   // la tierra que se mueve
+    raiz:      { onda: "sawtooth", volumen: 0.05, notas: [[110, 0, 0.25, 55]], ruido: [[0, 0.3, 1600, 0.2, 400, "bandpass"]] },  // raíces que rompen el piso
+    espejo:    { onda: "sine",     volumen: 0.05, notas: [[880, 0, 0.18, 440], [660, 0.06, 0.22, 1320]] },    // cruzar un espejo negro
+    vacio:     { onda: "sine",     volumen: 0.05, notas: [[220, 0, 0.4, 70]], ruido: [[0, 0.4, 900, 0.1, 200, "lowpass"]] },
+    eclipse:   { onda: "sawtooth", volumen: 0.04, notas: [[55, 0, 1.4, 40], [82, 0.1, 1.2, 60]], ruido: [[0, 1.4, 260, 0.12, 120, "lowpass"]] },
+    latido:    { onda: "sine",     volumen: 0.05, notas: [[58, 0, 0.12, 44], [52, 0.24, 0.14, 40]] },        // «pum-pum», muy grave
 };
 
 // ===== (v58) Las voces de las criaturas =====

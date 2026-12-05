@@ -2,6 +2,17 @@
 
 Todas las versiones de Vida RPG. La versión instalada se ve en la app, en Ajustes.
 
+## v215 — La Senda del Reino: Mundos 7 (El Bosque Hueco) y 8 (El Corazón del Abismo)
+
+- **Mundo 7** (`plataformas-niveles.js`): 7-1 «Las raíces colgantes», 7-2 «Las setas gigantes» (abismo de columnas-seta), 7-3 «El corazón del bosque» (espinas cruzadas de seta en seta) y 7-J «El Árbol Hueco». Música «misterio».
+- **Setas** `H` (sólidas): al pisarlas, `vy = −FISICA.seta` (470) y `saltando = true` (con saltar apretado, ≈ 8 filas). `alcanzable` permite rebotes de hasta 8 filas desde una seta.
+- **Mundo 8**: 8-1 «La escalera de las Sombras», 8-2 «Los espejos negros», 8-3 «El borde del vacío» y 8-J «El Rey Hueco». Música «abismo».
+- **Puentes de luz** `L`: `n.luces`; el motor (`moverLuces`) los pone firmes («L») a menos de `LUZ_PUENTE` (58 puntos) del centro del héroe y los apaga («.») lejos. **Espejos negros**: `def.espejos: [[c1, f1, c2, f2]]` (los pies en cada uno); `cruzarEspejo` te lleva al otro (la cámara salta, `cortarCamara`). `alcanzable` los cuenta.
+- **Criaturas** `f` Hongo carroñero (conducta «hongo»: se hincha y suelta esporas que suben), `m` Gusano devorador («gusano»: viaja bajo tierra, tiembla y asoma), `Y` Sacerdotisa velada («velada»: flota hacia ti y se cubre con su velo, intangible).
+- **Jefes** `arbol` (6 golpes; raíces del piso, bellotas con sombra, ramas con onda → trabado y vulnerable) y `rey` (7 golpes; orbes que persiguen, manos de sombra, eclipse → reaparece en el suelo y «vacía»: vulnerable). `reaparecerEnElSuelo` y `brotarDelPiso` (compartidas).
+- **Dibujo**: `PALETAS[7]` y `[8]`, `fondoBosque` (raíces del techo, setas gigantes con láminas encendidas, matas de hongos) y `fondoAbismo` (el corazón que late, rocas flotantes, torres rotas con la corona sin rey, agujas con grietas violetas); tierra de raíces y obsidiana, setas, puentes, espejos, hongos de repisa, losas negras, braseros violetas; esporas, raíces, bellotas, manos y orbes. Sonidos: seta, espora, excavar, raiz, espejo, vacio, eclipse, latido.
+- **Historia y cinemáticas**: el desenlace de la Bestia ahora lleva al Mundo 7; el final de toda la Senda pasa al Rey Hueco.
+
 ## v214 — La Senda del Reino: Mundo 6 (El Mar de Abajo) y cinemáticas
 
 - **Mundo 6** (`plataformas-niveles.js`): 6-1 «La orilla de Velmar», 6-2 «La ciudad hundida» (bóvedas sin aire, calle con dos corrientes), 6-3 «Las corrientes del abismo» (río que arrastra, pilares, repisa con dos caminos) y 6-J «La Bestia de las Mareas». Música «lectura».

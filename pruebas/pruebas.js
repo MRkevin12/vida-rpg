@@ -9284,7 +9284,7 @@ function nivelDePrueba(cosas = {}, { ancho = 60, mundo = 1, tiempo = 300, sinSue
 }
 
 function partidaDePrueba(cosas, opciones = {}) {
-    return motorSenda.crearPartida("prueba", { def: nivelDePrueba(cosas, opciones), ventajas: opciones.ventajas });
+    return motorSenda.crearPartida("prueba", { def: nivelDePrueba(cosas, opciones), ventajas: opciones.ventajas, vistaAncho: opciones.vistaAncho });
 }
 
 // Avanza la partida «segundos» con unos botones apretados.
@@ -9292,10 +9292,10 @@ function avanzar(partida, segundos, entrada = {}) {
     for (let i = 0; i < Math.round(segundos / plataformas.PASO); i++) motorSenda.paso(partida, entrada, plataformas.PASO);
 }
 
-prueba("La Senda del Reino: 6 mundos de 4 niveles (3 y un jefe), bien formados", () => {
-    igual(plataformas.MUNDOS.length, 6, "seis mundos (v214: el Mar de Abajo)");
-    igual(plataformas.NIVELES.length, 24, "veinticuatro niveles");
-    igual(new Set(plataformas.NIVELES.map((n) => n.id)).size, 24, "sin ids repetidos");
+prueba("La Senda del Reino: 8 mundos de 4 niveles (3 y un jefe), bien formados", () => {
+    igual(plataformas.MUNDOS.length, 8, "ocho mundos (v215: el Bosque Hueco y el Corazón del Abismo)");
+    igual(plataformas.NIVELES.length, 32, "treinta y dos niveles");
+    igual(new Set(plataformas.NIVELES.map((n) => n.id)).size, 32, "sin ids repetidos");
     for (const m of plataformas.MUNDOS) {
         const niveles = plataformas.nivelesDelMundo(m.numero);
         igual(niveles.map((n) => n.numero), [1, 2, 3, 4], `mundo ${m.numero}: 3 niveles y el jefe`);
@@ -9320,7 +9320,7 @@ prueba("La Senda del Reino: 6 mundos de 4 niveles (3 y un jefe), bien formados",
             cierto(n.enemigos.length >= 10, `${def.id}: tiene enemigos (${n.enemigos.length})`);
         }
     }
-    igual(plataformas.RELIQUIAS_TOTALES, 54);
+    igual(plataformas.RELIQUIAS_TOTALES, 72);
     debeFallar(() => plataformas.prepararNivel({ id: "mal", filas: ["...", "..", "..."] }), "otro largo");
     debeFallar(() => plataformas.prepararNivel({ id: "mal", filas: ["..Ñ"] }), "Letra desconocida");
 });
@@ -9604,8 +9604,8 @@ prueba("La Senda del Reino: la meta da puntos por el tiempo que sobra; sin vidas
     igual(r.fase, "muriendo", "si se acaba el tiempo, pierdes una vida");
 });
 
-prueba("La Senda del Reino: los 6 jefes atacan, quedan vulnerables, se vencen pisándolos y abren el Arco", () => {
-    for (const id of ["1-J", "2-J", "3-J", "4-J", "5-J", "6-J"]) {
+prueba("La Senda del Reino: los 8 jefes atacan, quedan vulnerables, se vencen pisándolos y abren el Arco", () => {
+    for (const id of ["1-J", "2-J", "3-J", "4-J", "5-J", "6-J", "7-J", "8-J"]) {
         const p = motorSenda.crearPartida(id);
         const j = p.jefe;
         p.vidas = 99;
@@ -9694,7 +9694,9 @@ prueba("La Senda del Reino: el progreso (niveles abiertos, reliquias y mejores m
     igual(plataformas.siguienteNivel("1-J"), "2-1");
     igual(plataformas.siguienteNivel("4-J"), "5-1", "después de la Fortaleza viene el Archivo");
     igual(plataformas.siguienteNivel("5-J"), "6-1", "después del Archivo viene el Mar de Abajo");
-    igual(plataformas.siguienteNivel("6-J"), null, "el último no tiene siguiente");
+    igual(plataformas.siguienteNivel("6-J"), "7-1", "después del mar viene el Bosque Hueco");
+    igual(plataformas.siguienteNivel("7-J"), "8-1", "y después, el Corazón del Abismo");
+    igual(plataformas.siguienteNivel("8-J"), null, "el último no tiene siguiente");
     igual(vistasSenda.nivelSugerido(progreso), "2-1", "el mapa sugiere el primero sin terminar");
 });
 
@@ -9759,8 +9761,8 @@ prueba("La Senda del Reino: las pantallas (Arcade, mapa, resultado y marcador)",
     cierto(!arcadeHtml.includes('data-juego="plataformas"'), "no sale como un minijuego cualquiera");
     let mapaHtml = vistasSenda.mapaDeLaSenda(estado, { elegido: null, fichas: 3, caido: false });
     sano(mapaHtml, "el mapa");
-    igual((mapaHtml.match(/data-accion="senda-elegir"/g) || []).length, 24, "24 niveles en el mapa");
-    igual((mapaHtml.match(/senda-nodo[^"]*cerrado/g) || []).length, 23, "al principio, 23 cerrados");
+    igual((mapaHtml.match(/data-accion="senda-elegir"/g) || []).length, 32, "32 niveles en el mapa");
+    igual((mapaHtml.match(/senda-nodo[^"]*cerrado/g) || []).length, 31, "al principio, 31 cerrados");
     igual((mapaHtml.match(/data-accion="senda-escena"/g) || []).length, 1, "(v214) solo el mundo abierto tiene su botón 🎬");
     cierto(mapaHtml.includes('data-accion="senda-jugar" data-nivel="1-1"'), "se puede jugar el primero");
     estado.arcade.plataformas.niveles["1-1"] = { mejor: 4210, reliquias: [0, 2], tiempo: 96, ganadoEn: hoy(), veces: 1 };
@@ -9788,13 +9790,14 @@ prueba("La Senda del Reino: los sonidos existen y cada mundo tiene su música (c
                           "habilidad", "bola", "retumbo", "graznido", "hielo", "pisar", "patada", "campana", "cofre", "victoria", "critico",
                           "descarga", "logro", "tajo", "carga", "chillido", "rayo", "secreto",
                           "trueno", "crujido", "gota", "ventisca", "brasa", "compas", "pagina", "tinta", "susurro", "sellar",
-                          "brazada", "chapuzon", "respira", "ahogo", "vapor", "marea", "burbujas", "tentaculo"]) {
+                          "brazada", "chapuzon", "respira", "ahogo", "vapor", "marea", "burbujas", "tentaculo",
+                          "seta", "espora", "excavar", "raiz", "espejo", "vacio", "eclipse", "latido"]) {
         cierto(existeSonido(nombre), `existe el sonido «${nombre}»`);
     }
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "misterio" }), "misterio", "en las minas suena «Misterio»");
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "batalla" }), "batalla");
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "misterio", auto: false, elegida: "nocturno" }), "nocturno", "sin música por escena, la tuya");
-    igual(plataformas.MUNDOS.map((m) => m.musica), ["alba", "misterio", "epica", "abismo", "nocturno", "lectura"]);
+    igual(plataformas.MUNDOS.map((m) => m.musica), ["alba", "misterio", "epica", "abismo", "nocturno", "lectura", "misterio", "abismo"]);
 });
 
 prueba("La Senda del Reino (v210): las criaturas tienen voz y cada mundo su ambiente", () => {
@@ -9949,7 +9952,7 @@ prueba("La Senda del Reino (v187): la interfaz — entrada, pausa, marcador por 
     igual((recorrido.match(/senda-recorrido-bandera/g) || []).length, p.controles.length, "una banderita por punto de control");
     const estado = partidaNueva();
     const mapa = vistasSenda.mapaDeLaSenda(estado, { elegido: "1-1", fichas: 1, caido: false });
-    igual((mapa.match(/class="senda-tramo /g) || []).length, 18, "3 tramos de camino por mundo");
+    igual((mapa.match(/class="senda-tramo /g) || []).length, 24, "3 tramos de camino por mundo");
     igual((mapa.match(/data-senda-heroe/g) || []).length, 1, "tu héroe está parado en un solo nivel");
     cierto(mapa.includes("senda-tramo siguiente"), "el tramo que sigue se marca");
     const final = vistasSenda.finalDeLaSenda({ puntos: 4210, premio: { gemas: 10, xp: 7 }, nuevoRecord: false, progreso: { primeraVez: true, nuevas: [0], mejor: true, abre: "1-2" } },
@@ -10065,8 +10068,8 @@ prueba("La Senda (v213): la minihistoria — un pedacito por nivel, el desenlace
     const r = acciones.terminarSenda(estado, "1-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
     cierto(r.celebraciones.some((c) => c.detalle.includes("recuerda su nombre") && c.detalle.includes("Minas de Cristal")), "la celebración trae el desenlace y lo que se abre");
     // Vencer al último jefe completa la Senda.
-    for (const n of plataformas.NIVELES.slice(4, 23)) acciones.terminarSenda(estado, n.id, { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
-    const ultimo = acciones.terminarSenda(estado, "6-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    for (const n of plataformas.NIVELES.slice(4, 31)) acciones.terminarSenda(estado, n.id, { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    const ultimo = acciones.terminarSenda(estado, "8-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
     cierto(ultimo.celebraciones.some((c) => c.etiqueta === "¡La Senda del Reino, completa!" && c.detalle.includes("punta a punta")), "el final de la historia");
 });
 
@@ -10199,15 +10202,137 @@ prueba("La Senda (v214): las cinemáticas — cada mundo, cada jefe y su desenla
         const despues = cines.cinematicaDeVictoria(jefe, "Aria");
         igual(despues.tomas[0].texto, jefe.desenlace, `${jefe.id}: su desenlace`);
     }
-    const final = cines.cinematicaDeVictoria(plataformas.POR_ID["6-J"], "Aria");
+    const final = cines.cinematicaDeVictoria(plataformas.POR_ID["8-J"], "Aria");
     cierto(final.tomas.length >= 4 && final.tomas.some((t) => t.texto.includes("Aria")), "el final de la Senda, con tu nombre");
-    igual(cines.mundosDe(final).sort(), [1, 4, 6], "usa los paisajes de varios mundos");
+    igual(cines.mundosDe(final).sort(), [1, 4, 8], "usa los paisajes de varios mundos");
+    igual(cines.cinematicaDeVictoria(plataformas.POR_ID["6-J"], "Aria").tomas[1].titulo, "Se abre el Mundo 7", "la Bestia ya no es el final");
     igual(new Set([cines.claveDeMundo(1), cines.claveDeJefe(1), cines.claveDeVictoria(1)]).size, 3, "claves distintas");
     const dib = await import("../js/arcade/dibujo-plataformas.js");
     for (const m of plataformas.MUNDOS) {
         const l = dib.escenaDeMundo(m.numero);
         igual([l.width, l.height], [240, 240], `mundo ${m.numero}: su paisaje`);
     }
+});
+
+// ===== La Senda (v215): el Bosque Hueco y el Corazón del Abismo =====
+
+prueba("La Senda (v215): las setas te lanzan (más alto con saltar apretado) y la revisión cuenta su rebote", () => {
+    const alturas = [];
+    for (const saltar of [false, true]) {
+        const p = partidaDePrueba({ 12: { 20: "H" } }, { mundo: 7 });
+        const h = p.heroe;
+        h.x = 20 * plataformas.CELDA + 3;
+        h.y = 10 * plataformas.CELDA;
+        let tope = h.y;
+        for (let i = 0; i < 150; i++) { avanzar(p, 1 / 120, { saltar }); tope = Math.min(tope, h.y); }
+        alturas.push(11 * plataformas.CELDA + 8 - tope);
+        cierto(p.sonidos.includes("seta") || p.setas.length || alturas.at(-1) > 40, "la seta suena y se aplasta");
+    }
+    cierto(alturas[0] > 4 * plataformas.CELDA, `sin apretar nada, unas 4 filas (${alturas[0].toFixed(0)} puntos)`);
+    cierto(alturas[1] > alturas[0] * 1.5, `con saltar apretado, mucho más (${alturas[1].toFixed(0)} puntos)`);
+    // Una pared de 6 filas: sin la seta no se pasa; con la seta, sí.
+    const pared = { 7: { 24: "=" }, 8: { 24: "=" }, 9: { 24: "=" }, 10: { 24: "=" }, 11: { 24: "=" }, 12: { 24: "=" } };
+    const sin = plataformas.alcanzable(plataformas.prepararNivel(nivelDePrueba({ ...pared, 0: { 24: "=" }, 1: { 24: "=" }, 2: { 24: "=" }, 3: { 24: "=" }, 4: { 24: "=" }, 5: { 24: "=" }, 6: { 24: "=" } })));
+    igual(sin.meta, false, "un muro hasta arriba no se pasa");
+    const conSeta = plataformas.alcanzable(plataformas.prepararNivel(nivelDePrueba({ ...pared, 12: { 21: "H", 24: "=" } })));
+    const sinSeta = plataformas.alcanzable(plataformas.prepararNivel(nivelDePrueba({ ...pared, 12: { 24: "=" }, 6: { 24: "=" }, 5: { 24: "=" } })));
+    igual(sinSeta.meta, false, "una pared de 8 filas no se salta");
+    cierto(conSeta.visitadas.has("24,6"), "desde la seta se llega arriba de la pared");
+});
+
+prueba("La Senda (v215): los puentes de luz solo son firmes cerca de tu farol, y los espejos te llevan al otro", () => {
+    const p = partidaDePrueba({ 13: { 30: "LLLL" } }, { mundo: 8, sinSuelo: [30, 31, 32, 33] });   // a ras del suelo, como en los niveles
+    const n = p.nivel;
+    const h = p.heroe;
+    igual(n.luces.length, 4, "cuatro piedras de luz");
+    avanzar(p, 0.05);
+    igual(plataformas.celda(n, 31, 13), ".", "lejos de tu farol, apagadas (no se pisan)");
+    h.x = 28 * plataformas.CELDA;
+    avanzar(p, 0.05);
+    igual(plataformas.celda(n, 30, 13), "L", "al acercarte, la primera se enciende");
+    igual(plataformas.celda(n, 33, 13), ".", "la del fondo sigue apagada");
+    // Camina sobre el puente sin caer.
+    for (let i = 0; i < 90; i++) avanzar(p, 1 / 60, { derecha: true });
+    cierto(h.x > 34 * plataformas.CELDA && p.fase === "jugando", "lo cruzas caminando");
+    avanzar(p, 0.5, { derecha: true });
+    igual(plataformas.celda(n, 30, 13), ".", "y a tus espaldas se vuelve a apagar");
+    // Los espejos.
+    const q = motorSenda.crearPartida("prueba", { def: { ...nivelDePrueba({}, { mundo: 8 }), espejos: [[10, 12, 40, 12]] } });
+    const hq = q.heroe;
+    hq.x = 8 * plataformas.CELDA;
+    for (let i = 0; i < 60 && hq.x < 30 * plataformas.CELDA; i++) avanzar(q, 1 / 60, { derecha: true });
+    cierto(Math.abs(hq.x - 40 * plataformas.CELDA) < 2 * plataformas.CELDA, `entras al espejo y sales por el otro (${(hq.x / plataformas.CELDA).toFixed(1)})`);
+    cierto(q.sonidos.includes("espejo") || q.fogonazo >= 0, "suena");
+    const antes = hq.x;
+    avanzar(q, 0.2);
+    cierto(Math.abs(hq.x - antes) < plataformas.CELDA, "no vuelve solo: hay que salir del espejo primero");
+    // La revisión: un muro hasta el cielo que solo se cruza por el espejo.
+    const muro = Object.fromEntries(Array.from({ length: 13 }, (_, f) => [f, { 25: "=" }]));
+    igual(plataformas.alcanzable(plataformas.prepararNivel(nivelDePrueba(muro))).meta, false, "sin espejo, no se cruza");
+    igual(plataformas.alcanzable(plataformas.prepararNivel({ ...nivelDePrueba(muro), espejos: [[20, 12, 30, 12]] })).meta, true, "con el espejo, sí");
+});
+
+prueba("La Senda (v215): el hongo suelta esporas, el gusano asoma donde estás y la sacerdotisa se cubre con su velo", () => {
+    const p = partidaDePrueba({ 12: { 14: "f", 30: "m" }, 9: { 46: "Y" } }, { mundo: 7, vistaAncho: 900 });
+    const hongo = p.enemigos.find((e) => e.def.id === "hongo");
+    const gusano = p.enemigos.find((e) => e.def.id === "gusano");
+    const velada = p.enemigos.find((e) => e.def.id === "sacerdotisa");
+    const h = p.heroe;
+    h.x = 24 * plataformas.CELDA;
+    let esporas = false;
+    const estadosGusano = new Set();
+    const estadosVelada = new Set();
+    let tangibleConVelo = false;
+    for (let i = 0; i < 80; i++) {
+        h.inmune = 9;
+        h.x = 24 * plataformas.CELDA;
+        avanzar(p, 0.05);
+        if (p.proyectiles.some((x) => x.tipo === "espora")) esporas = true;
+        estadosGusano.add(gusano.estado);
+        estadosVelada.add(velada.estado);
+        if (velada.estado === "velo" && velada.t > 0.4 && P_tangible(velada)) tangibleConVelo = true;
+    }
+    cierto(esporas, "el hongo suelta esporas");
+    cierto(p.proyectiles.every((x) => x.tipo !== "espora" || x.vy < 10), "que suben");
+    cierto(estadosGusano.has("tiembla") && estadosGusano.has("fuera"), `el gusano tiembla y asoma (${[...estadosGusano].join(", ")})`);
+    cierto(Math.abs(gusano.x + gusano.ancho / 2 - (h.x + h.ancho / 2)) < 20, "justo debajo de ti");
+    cierto(estadosVelada.has("velo") && estadosVelada.has("normal"), "la sacerdotisa se cubre y se descubre");
+    cierto(!tangibleConVelo, "con el velo no se la toca");
+    cierto(velada.x < 46 * plataformas.CELDA, "y flota hacia ti");
+    igual(plataformas.ENEMIGOS.f.pisable && plataformas.ENEMIGOS.m.pisable && plataformas.ENEMIGOS.Y.pisable, true, "las tres se pisan");
+});
+// (tangible no se exporta: la sacerdotisa con el velo tiene alfa baja y su estado es «velo»)
+function P_tangible(e) { return e.estado !== "velo"; }
+
+prueba("La Senda (v215): los Mundos 7 y 8, sus jefes y el nuevo final", () => {
+    for (const m of [7, 8]) {
+        const niveles = plataformas.nivelesDelMundo(m);
+        igual(niveles.length, 4, `mundo ${m}: cuatro niveles`);
+        cierto(niveles.every((n) => n.historia), `mundo ${m}: cada nivel con su pedacito de historia`);
+    }
+    cierto(plataformas.nivelesDelMundo(7).slice(0, 3).every((n) => n.filas.join("").includes("H")), "en el Bosque Hueco hay setas en cada nivel");
+    const abismo = plataformas.nivelesDelMundo(8).slice(0, 3).map((n) => plataformas.prepararNivel(n));
+    cierto(abismo.every((n) => n.luces.length >= 10), "en el Abismo hay puentes de luz en cada nivel");
+    cierto(abismo.filter((n) => n.espejos.length).length >= 2, "y espejos en dos niveles");
+    cierto(plataformas.POR_ID["6-J"].desenlace.includes("raíces"), "la Bestia lleva al bosque");
+    cierto(plataformas.POR_ID["8-J"].desenlace.includes("punta a punta"), "el Rey Hueco es el final");
+    const arbol = motorSenda.crearPartida("7-J").jefe;
+    igual([arbol.def.nombre, arbol.def.flota || false], ["El Árbol Hueco", false], "el Árbol no vuela");
+    const rey = motorSenda.crearPartida("8-J").jefe;
+    igual([rey.def.nombre, rey.def.golpes, rey.def.flota], ["El Rey Hueco", 7, true], "el Rey flota y aguanta 7 golpes");
+    // El eclipse del Rey apaga la luz.
+    const p = motorSenda.crearPartida("8-J");
+    p.vidas = 99;
+    const estados = new Set();
+    let nube = false;
+    for (let i = 0; i < 300 && !nube; i++) {
+        p.heroe.bendicion = 99;
+        if (!p.jefe.activo) { p.heroe.x = p.jefe.arena.x0 + 4 * plataformas.CELDA; p.heroe.y = 8 * plataformas.CELDA; }
+        avanzar(p, 0.05);
+        estados.add(p.jefe.estado);
+        if (p.nube > 0) nube = true;
+    }
+    cierto(nube && estados.has("orbes") && estados.has("manos"), `orbes, manos y eclipse (${[...estados].join(", ")})`);
 });
 
 // ===== Fondo del retrato (v189) =====

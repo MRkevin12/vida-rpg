@@ -116,6 +116,9 @@ export function mapaDeLaSenda(estado, { elegido, fichas, caido }) {
             <p class="nota"><b>Bajo el agua</b> (Mundo 6), cada toque de saltar es una brazada; cerca de la superficie, saltar te saca del agua.
                Las burbujas sobre tu cabeza son tu aliento: respira afuera o en los <b>respiraderos</b>. El fuego se apaga bajo el agua.
                La <b>Aguaviva</b> no se pisa: esquívala.</p>
+            <p class="nota">En el <b>Bosque Hueco</b> (Mundo 7), las <b>setas</b> te lanzan solas al pisarlas; con saltar apretado, subes el doble.
+               En el <b>Corazón del Abismo</b> (Mundo 8), los <b>puentes de luz</b> solo son firmes cerca de tu farol, y los
+               <b>espejos negros</b> te llevan al otro espejo de su pareja.</p>
         </details>`;
 }
 

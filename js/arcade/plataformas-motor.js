@@ -54,6 +54,7 @@ export function crearPartida(nivelId, opciones = {}) {
         reliquias: new Set(), control: -1, descubiertos: new Set(),   // descubiertos = los escondites que ya encontraste
         enemigos: [], objetos: [], disparos: [], proyectiles: [], particulas: [], textos: [],
         plataformas: [], derrumbes: [], cadenas: [], cofres: [], controles: [], golpeados: [], multi: {},
+        setas: [],   // (v215) las setas que acaban de lanzarte (se aplastan y rebotan: solo para el dibujo)
         jefe: null, puerta: null, metaAbierta: !def.jefe,
         fase: "jugando", reloj: 0, temblor: 0, espera: 0, combo: 0, destello: 0, fogonazo: 0, congelar: 0,
         sonidos: [], avisos: [], cambios: [], terminado: false, resultado: null,
@@ -119,9 +120,14 @@ function crearEnemigo(partida, letra, c, f) {
         e.y = f * CELDA + 1;
         e.origen = { x: e.x, y: e.y };
         e.estado = "arriba";
-    } else if (def.conducta === "volador" || def.conducta === "picado" || def.conducta === "medusa" || def.conducta === "nadador") {
+    } else if (def.conducta === "volador" || def.conducta === "picado" || def.conducta === "medusa" || def.conducta === "nadador" || def.conducta === "velada") {
         e.y = f * CELDA + (CELDA - def.alto) / 2;
         e.origen.y = e.y;
+    } else if (def.conducta === "gusano") {   // (v215) empieza bajo tierra
+        e.estado = "bajo";
+        e.salida = 0;
+    } else if (def.conducta === "hongo") {
+        e.espera = 1 + partida.azar() * 2;
     }
     return e;
 }
@@ -204,6 +210,7 @@ export function paso(partida, entrada, dt = P.PASO) {
         if (partida.tiempo < 60 && partida.tiempo + dt >= 60) partida.sonidos.push("aviso");
         moverPlataformas(partida, dt);
         moverCompas(partida);
+        moverLuces(partida);
         moverHeroe(partida, entrada, pulso, dt);
         for (const e of partida.enemigos) moverEnemigo(partida, e, dt);
         if (partida.jefe) moverJefe(partida, partida.jefe, dt);
@@ -236,6 +243,8 @@ export function paso(partida, entrada, dt = P.PASO) {
 
     for (const g of partida.golpeados) g.t -= dt;
     partida.golpeados = partida.golpeados.filter((g) => g.t > 0);
+    for (const s of partida.setas) s.t += dt;
+    partida.setas = partida.setas.filter((s) => s.t < 0.45);
     moverParticulas(partida, dt);
     moverCamara(partida, dt);
 }
@@ -299,7 +308,12 @@ function moverCamara(partida, dt) {
         objetivo = Math.max(centroX(h) - ancho + 48, Math.min(centroX(h) - 48, medio));
     }
     const actual = partida.camara.x;
-    partida.camara.x = limitarCamara(partida, actual + (objetivo - actual) * (1 - Math.exp(-dt * 5)));
+    if (partida.cortarCamara) {   // (v215) al cruzar un espejo, la cámara salta contigo (si no, se deslizaría de lejos)
+        partida.cortarCamara = false;
+        partida.camara.x = limitarCamara(partida, objetivo);
+    } else {
+        partida.camara.x = limitarCamara(partida, actual + (objetivo - actual) * (1 - Math.exp(-dt * 5)));
+    }
     partida.camara.y = Math.max(0, partida.nivel.alto * CELDA - partida.vista.alto);
 }
 
@@ -445,6 +459,20 @@ function moverHeroe(partida, entrada, pulso, dt) {
             h.polvo = frena ? 0.05 : 0.13;
         }
     }
+    // (v215) Una seta saltarina bajo los pies: te lanza (con saltar apretado, el doble de alto; ver FISICA.seta).
+    const seta = h.enSuelo && !h.sobre ? setaBajoLosPies(n, h) : null;
+    if (seta) {
+        h.vy = -FISICA.seta;
+        h.saltando = true;
+        h.enSuelo = false;
+        h.coyote = 0;
+        h.buffer = 0;
+        partida.setas.push({ c: seta.c, f: seta.f, t: 0 });
+        partida.sonidos.push("seta");
+        for (const lado of [-1, 1]) {
+            particula(partida, { tipo: "espora", x: seta.c * CELDA + 8 + lado * 5, y: seta.f * CELDA, vx: lado * 28, vy: -30, vida: 0.7, gravedad: -10 });
+        }
+    }
     if (h.enSuelo) partida.combo = 0;
     h.andar = h.enSuelo && Math.abs(h.vx) > 8 ? h.andar + Math.abs(h.vx) * dt : 0;
 
@@ -455,8 +483,91 @@ function moverHeroe(partida, entrada, pulso, dt) {
         golpearBloque(partida, golpeado.c, golpeado.f);
     }
 
+    cruzarEspejo(partida);
+
     // Caer al vacío.
     if (h.y > n.alto * CELDA + 8) morir(partida);
+}
+
+// ===== El Bosque Hueco y el Corazón del Abismo (v215, Mundos 7 y 8) =====
+
+// ¿Hay una seta bajo los pies? (mira debajo de cada pie: basta con uno)
+function setaBajoLosPies(n, h) {
+    const f = Math.floor((h.y + h.alto + 1) / CELDA);
+    for (const x of [h.x + 2, h.x + h.ancho - 2]) {
+        const c = Math.floor(x / CELDA);
+        if (P.celda(n, c, f) === "H") return { c, f };
+    }
+    return null;
+}
+
+// Los puentes de luz: cada paso, un puente es firme ("L") si tu farol está cerca (P.LUZ_PUENTE) y se apaga (".") si no.
+// Como las runas de compás: uno que tiene que aparecer donde hay alguien espera a que se aparte.
+function moverLuces(partida) {
+    const n = partida.nivel;
+    if (!n.luces.length) return;
+    const h = partida.heroe;
+    const hx = centroX(h);
+    const hy = centroY(h);
+    for (const k of n.luces) {
+        const cerca = Math.hypot(k.c * CELDA + 8 - hx, k.f * CELDA + 8 - hy) <= P.LUZ_PUENTE;
+        const firme = P.celda(n, k.c, k.f) === "L";
+        if (cerca === firme) continue;
+        if (cerca) {
+            const caja = { x: k.c * CELDA + 1, y: k.f * CELDA + 1, ancho: CELDA - 2, alto: CELDA - 2 };
+            if (P.seTocan(h, caja) || partida.enemigos.some((e) => e.vivo && P.seTocan(e, caja))) continue;
+            P.ponerCelda(n, k.c, k.f, "L");
+        } else {
+            P.ponerCelda(n, k.c, k.f, ".");
+        }
+    }
+}
+
+// Los espejos negros: si el centro de tu héroe entra en uno (su celda y la de arriba), sales por su pareja, con la
+// misma velocidad. Para usar otro, primero hay que salir del espejo por el que llegaste (si no, irías y vendrías).
+function cruzarEspejo(partida) {
+    const n = partida.nivel;
+    if (!n.espejos.length || partida.fase !== "jugando") return;
+    const h = partida.heroe;
+    const cx = centroX(h);
+    const cy = centroY(h);
+    const dentro = (p) => cx >= p.c * CELDA && cx < (p.c + 1) * CELDA && cy >= (p.f - 1) * CELDA && cy < (p.f + 1) * CELDA;
+    if (h.espejo) {
+        if (!dentro(h.espejo)) h.espejo = null;
+        return;
+    }
+    for (const { a, b } of n.espejos) {
+        for (const [desde, hacia] of [[a, b], [b, a]]) {
+            if (!dentro(desde)) continue;
+            destelloDeEspejo(partida, desde);
+            h.x = hacia.c * CELDA + (CELDA - h.ancho) / 2;
+            h.y = (hacia.f + 1) * CELDA - h.alto;
+            h.sobre = null;
+            h.espejo = hacia;
+            destelloDeEspejo(partida, hacia);
+            partida.sonidos.push("espejo");
+            partida.fogonazo = Math.max(partida.fogonazo, 0.06);
+            partida.cortarCamara = true;
+            return;
+        }
+    }
+}
+
+function destelloDeEspejo(partida, p) {
+    for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        particula(partida, { tipo: "chispa", x: p.c * CELDA + 8, y: p.f * CELDA, vx: Math.cos(a) * 50, vy: Math.sin(a) * 70, vida: 0.35, gravedad: 0,
+                             color: i % 2 ? "#c4b5fd" : "#f5f3ff" });
+    }
+}
+
+// Las esporas del hongo carroñero: tres nubecitas que suben despacio y se abren (tocarlas duele).
+function soltarEsporas(partida, e) {
+    for (const lado of [-1, 0, 1]) {
+        partida.proyectiles.push({ tipo: "espora", x: centroX(e) - 4 + lado * 3, y: e.y - 4, ancho: 8, alto: 8,
+                                   vx: lado * 20, vy: -54, gravedad: 17, vida: 2.2, solido: false });
+    }
+    partida.sonidos.push("espora");
 }
 
 // ===== El agua (v214, Mundo 6) =====
@@ -706,7 +817,7 @@ function ambiente(partida, dt) {
     }
     a.cosa -= dt;
     if (a.cosa <= 0) {
-        const cada = { 1: [11, 8, "ulular"], 2: [2.5, 4, "gota"], 3: [7, 6, "ventisca"], 4: [7, 5, "brasa"], 5: [8, 6, "susurro"], 6: [9, 6, "marea"] }[partida.mundo];
+        const cada = { 1: [11, 8, "ulular"], 2: [2.5, 4, "gota"], 3: [7, 6, "ventisca"], 4: [7, 5, "brasa"], 5: [8, 6, "susurro"], 6: [9, 6, "marea"], 7: [8, 6, "crujido"], 8: [7, 5, "latido"] }[partida.mundo];
         if (cada) {
             partida.sonidos.push(cada[2]);
             a.cosa = cada[0] + Math.random() * cada[1];
@@ -864,6 +975,72 @@ function moverEnemigo(partida, e, dt) {
             const res = P.moverCuerpo(e, n, dt);
             if (res.pared) e.vx = -e.vx;
             e.enSuelo = Boolean(res.suelo) && e.vy >= 0;
+            break;
+        }
+        case "hongo": {
+            // (v215) El hongo carroñero no camina: se hincha despacio (el aviso) y suelta una nube de esporas que sube.
+            e.mira = haciaHeroe;
+            e.espera -= dt;
+            e.hincha = Math.max(0, Math.min(1, 1 - e.espera / 0.8));   // los últimos 0,8 s (para el dibujo)
+            if (e.espera <= 0) {
+                e.espera = 2.8 + partida.azar() * 0.8;
+                if (enVista(partida, e, 0)) {
+                    soltarEsporas(partida, e);
+                    voz(partida, e, "ataque");
+                }
+            }
+            break;
+        }
+        case "gusano": {
+            // (v215) Viaja bajo tierra hacia ti (solo se ve la tierra que se levanta). Cuando está debajo, el suelo
+            // tiembla (el aviso) y asoma de golpe, mordiendo. Afuera se le puede pisar; después se vuelve a hundir.
+            const dx = centroX(h) - centroX(e);
+            const mismoPiso = Math.abs(h.y + h.alto - (e.y + e.alto)) < 3 * CELDA;
+            const ciclo = { tiembla: 0.55, sube: 0.16, fuera: 1.3, baja: 0.3 };
+            if (e.estado === "bajo") {
+                e.salida = 0;
+                if (mismoPiso && Math.abs(dx) < 150 && Math.abs(dx) > 4 && e.t > 0.8) {
+                    // Avanza solo si debajo sigue habiendo tierra y adelante no hay pared (no sale de su piso).
+                    const lado = Math.sign(dx);
+                    const x = e.x + lado * d.velocidad * dt;
+                    const borde = Math.floor((lado > 0 ? x + e.ancho : x) / CELDA);
+                    const fila = Math.floor((e.y + e.alto - 1) / CELDA);
+                    if (P.esSolida(P.celda(n, borde, fila + 1)) && !P.esSolida(P.celda(n, borde, fila))) e.x = x;
+                    e.mira = lado;
+                    if (Math.floor(e.t / 0.12) !== Math.floor((e.t - dt) / 0.12)) {
+                        particula(partida, { tipo: "polvo", x: centroX(e), y: e.y + e.alto - 1, vx: -lado * 14, vy: -18, vida: 0.3 });
+                    }
+                }
+                if (mismoPiso && Math.abs(dx) < 12 && e.t > 0.8) {
+                    e.estado = "tiembla";
+                    e.t = 0;
+                    partida.sonidos.push("excavar");
+                }
+            } else if (e.t >= ciclo[e.estado]) {
+                const siguiente = { tiembla: "sube", sube: "fuera", fuera: "baja", baja: "bajo" }[e.estado];
+                e.estado = siguiente;
+                e.t = 0;
+                if (siguiente === "sube") voz(partida, e, "ataque");
+            }
+            e.salida = e.estado === "bajo" || e.estado === "tiembla" ? 0 : e.estado === "fuera" ? 1
+                : e.estado === "sube" ? e.t / ciclo.sube : 1 - e.t / ciclo.baja;
+            break;
+        }
+        case "velada": {
+            // (v215) La sacerdotisa flota hacia ti, despacio. Cada tanto se cubre con su velo (casi no se ve: ni la tocas
+            // ni te toca) y avanza más rápido; al quitárselo, aparece más cerca.
+            if (e.t > (e.estado === "velo" ? 1.4 : 2.6)) {
+                e.estado = e.estado === "velo" ? "normal" : "velo";
+                e.t = 0;
+                if (e.estado === "velo") partida.sonidos.push("sellar");
+            }
+            const rapidez = d.velocidad * (e.estado === "velo" ? 2.2 : 1);
+            if (Math.abs(centroX(h) - centroX(e)) > 6) e.x += haciaHeroe * rapidez * dt;
+            e.mira = haciaHeroe;
+            // Sube o baja un poco hacia tu altura (sin alejarse más de 3 celdas de donde nació), meciéndose.
+            const meta = Math.max(e.origen.y - 3 * CELDA, Math.min(e.origen.y + 3 * CELDA, h.y + 2));
+            e.y = acercar(e.y, meta + Math.sin(e.t * 2.4) * 3, 18 * dt);
+            e.alfa = e.estado === "velo" ? Math.max(0.12, 1 - e.t / 0.3) : Math.min(1, 0.12 + e.t / 0.3);
             break;
         }
         case "torreta": {
@@ -1033,7 +1210,7 @@ function disparar(partida, e, h) {
 
 // La caja con la que un enemigo te toca (la trampa y el ascua cambian según dónde están).
 function cajaDe(e) {
-    if (e.conducta === "trampa") {
+    if (e.conducta === "trampa" || e.conducta === "gusano") {
         const alto = e.def.alto * e.salida;
         return { x: e.x, y: e.y + e.def.alto - alto, ancho: e.ancho, alto };
     }
@@ -1042,7 +1219,8 @@ function cajaDe(e) {
 
 function tangible(e) {
     if (!e.vivo || !e.activo) return false;
-    if (e.conducta === "trampa") return e.salida > 0.3;
+    if (e.conducta === "trampa" || e.conducta === "gusano") return e.salida > 0.3;
+    if (e.conducta === "velada") return e.estado !== "velo";
     if (e.conducta === "ascua") return e.estado === "salta" && e.y < e.origen.y - 4;
     return true;
 }
@@ -1180,7 +1358,7 @@ function moverProyectiles(partida, dt) {
         p.y += p.vy * dt;
         if (p.solido && P.celdasQueToca({ x: p.x + 1, y: p.y + 1, ancho: p.ancho - 2, alto: p.alto - 2 }, n, P.esSolida).length) {
             p.vida = 0;
-            const color = { esquirla: "#bae6fd", tinta: "#a78bfa", pagina: "#e9dcc0" }[p.tipo] || "#fb923c";
+            const color = { esquirla: "#bae6fd", tinta: "#a78bfa", pagina: "#e9dcc0", bellota: "#a16207", vacio: "#c4b5fd" }[p.tipo] || "#fb923c";
             chispa(partida, centroX(p), centroY(p), color);
         }
         if (p.y > n.alto * CELDA + 20) p.vida = 0;
@@ -1290,7 +1468,7 @@ function revisarChoques(partida, entrada) {
     for (const p of partida.proyectiles) {
         if (p.aviso > 0 || !P.seTocan(h, { x: p.x + 1, y: p.y + 1, ancho: p.ancho - 2, alto: p.alto - 2 })) continue;
         danarHeroe(partida);
-        if (p.tipo === "bola" || p.tipo === "esquirla" || p.tipo === "roca" || p.tipo === "tinta" || p.tipo === "pagina") p.vida = 0;
+        if (["bola", "esquirla", "roca", "tinta", "pagina", "espora", "bellota", "vacio"].includes(p.tipo)) p.vida = 0;
         if (partida.fase !== "jugando") return;
     }
 
@@ -1469,7 +1647,8 @@ function golpearJefe(partida, j) {
         j.alfa = 1;
         j.intangible = false;
         // Revienta en ascuas y chispas (el Archivista, en hojas de papel y tinta).
-        const colores = j.especie === "archivista" ? ["#efe3c4", "#a78bfa"] : j.especie === "marea" ? ["#99f6e4", "#38bdf8"] : ["#fde68a", "#fb923c"];
+        const colores = { archivista: ["#efe3c4", "#a78bfa"], marea: ["#99f6e4", "#38bdf8"], arbol: ["#bef264", "#fde68a"], rey: ["#c4b5fd", "#f5f3ff"] }[j.especie]
+            || ["#fde68a", "#fb923c"];
         for (let i = 0; i < 14; i++) {
             const a = (i / 14) * Math.PI * 2;
             particula(partida, { tipo: "chispa", x: centroX(j), y: centroY(j), vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 60, gravedad: 300,
@@ -1486,9 +1665,9 @@ function golpearJefe(partida, j) {
     j.vulnerable = false;
     j.alfa = 1;
     j.intangible = false;
-    j.vy = j.def.flota ? 0 : -260;
+    j.vy = j.def.flota || j.especie === "arbol" ? 0 : -260;   // (el Árbol Hueco tiene raíces: no salta)
     // (el Señor de la Fragua salta en su sitio: si se alejara, podría caer a la lava)
-    j.vx = j.especie === "demonio" ? 0 : (centroX(partida.heroe) < centroX(j) ? 1 : -1) * 90;
+    j.vx = j.especie === "demonio" || j.especie === "arbol" ? 0 : (centroX(partida.heroe) < centroX(j) ? 1 : -1) * 90;
 }
 
 // Qué tan furioso está: 1 al empezar; sube con cada golpe que le das.
@@ -1501,7 +1680,7 @@ function cambiarEstado(j, estado) {
 
 // (v210) Los estados en los que el jefe ataca: al entrar en uno, ruge.
 const ESTADOS_DE_ATAQUE = new Set(["carga", "lanza", "tajo", "salta", "salto", "pilares", "bolas", "rayos", "picado", "despega", "paginas", "tinta",
-                                    "tentaculos", "embiste", "traga"]);
+                                    "tentaculos", "embiste", "traga", "raices", "bellotas", "ramas", "orbes", "manos", "eclipse"]);
 
 function moverJefe(partida, j, dt) {
     const h = partida.heroe;
@@ -1515,6 +1694,8 @@ function moverJefe(partida, j, dt) {
         // Cae, se apaga y a los 1,6 s se abre la puerta y el Arco de la Llama.
         if (j.especie === "archivista") j.y -= 24 * dt;   // se eleva despacio mientras se deshace en hojas
         else if (j.especie === "marea") { j.y = Math.min(j.suelo - j.alto * 0.4, j.y + 26 * dt); j.alfa = Math.max(0.25, 1 - j.t / 2.4); }   // se hunde despacio
+        else if (j.especie === "rey") { j.y = Math.min(j.suelo - j.alto, j.y + 30 * dt); j.alfa = Math.max(0.2, 1 - j.t / 2.2); }   // baja y se apaga
+        else if (j.especie === "arbol") { j.vy = 0; }   // se queda en su sitio (se recuesta: lo dibuja el pintor)
         else if (j.def.flota) j.y += 60 * dt;
         else gravedadJefe(partida, j, dt);
         if (j.t > 1.6 && !partida.metaAbierta) {
@@ -1558,7 +1739,7 @@ function moverJefe(partida, j, dt) {
         }
         return;
     }
-    ({ caballero, golem, dragon, demonio, archivista, marea })[j.especie](partida, j, h, hacia, dt);
+    ({ caballero, golem, dragon, demonio, archivista, marea, arbol, rey })[j.especie](partida, j, h, hacia, dt);
 }
 
 function gravedadJefe(partida, j, dt) {
@@ -1731,7 +1912,6 @@ function dragon(partida, j, h, hacia, dt) {
 // j.alfa (0 a 1) = qué tan visible está (lo usa el dibujo) · j.intangible = no se le puede tocar ni quemar.
 function archivista(partida, j, h, hacia, dt) {
     const f = furia(j);
-    const n = partida.nivel;
     j.vulnerable = j.estado === "escribe";
     j.intangible = false;
     j.alfa = 1;
@@ -1782,21 +1962,7 @@ function archivista(partida, j, h, hacia, dt) {
         j.alfa = Math.max(0, 1 - j.t / 0.5);
         j.intangible = j.t > 0.2;
         if (j.t >= 0.5) {
-            // Reaparece en el suelo, a unas 4 celdas de ti (nunca encima), sobre piso firme. El lado lo decide el azar.
-            const fila = Math.floor(j.suelo / CELDA);
-            const columnas = [];
-            for (let c = Math.ceil(j.arena.x0 / CELDA) + 1; c < j.arena.x1 / CELDA - 2; c++) {
-                if (P.esSolida(P.celda(n, c, fila)) && P.esSolida(P.celda(n, c + 1, fila))) columnas.push(c);
-            }
-            const tuya = centroX(h) / CELDA - 1;   // (la columna que dejaría su centro justo sobre ti)
-            const lejos = columnas.filter((c) => Math.abs(c - tuya) >= 3.5);
-            const izquierda = lejos.filter((c) => c < tuya);
-            const derecha = lejos.filter((c) => c > tuya);
-            const lado = izquierda.length && derecha.length ? (partida.azar() < 0.5 ? izquierda : derecha) : izquierda.length ? izquierda : derecha.length ? derecha : columnas;
-            const elegida = lado.reduce((a, b) => (Math.abs(b - tuya) < Math.abs(a - tuya) ? b : a), lado[0] ?? Math.floor(j.x / CELDA));
-            j.x = (elegida + 1) * CELDA - j.ancho / 2;
-            j.y = j.suelo - j.alto;
-            j.mira = centroX(h) < centroX(j) ? -1 : 1;
+            reaparecerEnElSuelo(partida, j, h);
             cambiarEstado(j, "aparece");
             partida.sonidos.push("sellar");
             chispa(partida, centroX(j), centroY(j), "#a78bfa");
@@ -1816,6 +1982,172 @@ function archivista(partida, j, h, hacia, dt) {
             partida.sonidos.push("pagina");
         }
         if (j.t > 2.2 - 0.12 * (j.def.golpes - j.vida)) cambiarEstado(j, "eleva");
+    } else if (j.estado === "eleva") {
+        j.y -= 110 * dt;
+        if (j.y <= j.inicio.y) { j.y = j.inicio.y; cambiarEstado(j, "anda"); }
+    }
+}
+
+// Reaparece en el suelo, a unas 4 celdas de ti (nunca encima), sobre piso firme. El lado lo decide el azar.
+// (La usan el Archivista y el Rey Hueco.)
+function reaparecerEnElSuelo(partida, j, h) {
+    const n = partida.nivel;
+    const fila = Math.floor(j.suelo / CELDA);
+    const columnas = [];
+    for (let c = Math.ceil(j.arena.x0 / CELDA) + 1; c < j.arena.x1 / CELDA - 2; c++) {
+        if (P.esSolida(P.celda(n, c, fila)) && P.esSolida(P.celda(n, c + 1, fila))) columnas.push(c);
+    }
+    const tuya = centroX(h) / CELDA - 1;   // (la columna que dejaría su centro justo sobre ti)
+    const lejos = columnas.filter((c) => Math.abs(c - tuya) >= 3.5);
+    const izquierda = lejos.filter((c) => c < tuya);
+    const derecha = lejos.filter((c) => c > tuya);
+    const lado = izquierda.length && derecha.length ? (partida.azar() < 0.5 ? izquierda : derecha) : izquierda.length ? izquierda : derecha.length ? derecha : columnas;
+    const elegida = lado.reduce((a, b) => (Math.abs(b - tuya) < Math.abs(a - tuya) ? b : a), lado[0] ?? Math.floor(j.x / CELDA));
+    j.x = (elegida + 1) * CELDA - j.ancho / 2;
+    j.y = j.suelo - j.alto;
+    j.mira = centroX(h) < centroX(j) ? -1 : 1;
+}
+
+// Algo que sale del piso en columnas, alrededor de tu columna (tentáculos, raíces, manos de sombra): primero avisa.
+// cada = cada cuántas celdas; cuantas = 3 o 5.
+function brotarDelPiso(partida, j, h, tipo, { alto, aviso, vida, cada = 3, cuantas = 3 }) {
+    const base = Math.floor(centroX(h) / CELDA);
+    const desvios = cuantas >= 5 ? [-2, -1, 0, 1, 2] : [-1, 0, 1];
+    for (const k of desvios) {
+        const x = (base + k * (cuantas >= 5 ? Math.max(2, cada - 1) : cada)) * CELDA + 2;
+        if (x < j.arena.x0 + CELDA || x > j.arena.x1 - 14) continue;
+        partida.proyectiles.push({ tipo, x, y: j.suelo - alto, ancho: 12, alto, vx: 0, vy: 0, gravedad: 0, aviso, vida, solido: false, fase: k });
+    }
+}
+
+// --- (v215) El Árbol Hueco: no se mueve de su sitio. Levanta raíces del suelo donde estás, sacude la copa (caen
+// bellotas: mira su sombra en el piso) y golpea el piso con las ramas (una onda que hay que saltar). Después del golpe
+// queda trabado, con las ramas clavadas en la tierra: ahí se le pisa la copa. ---
+function arbol(partida, j, h, hacia, dt) {
+    const f = furia(j);
+    j.vulnerable = j.estado === "trabado";
+    j.alfa = 1;
+    j.vx = 0;
+    gravedadJefe(partida, j, dt);
+    j.mira = hacia;
+    if (j.estado === "anda") {
+        // Se mece, mirándote. Elige qué hacer.
+        if (j.t > 1.5 / f) {
+            j.ciclo += 1;
+            cambiarEstado(j, ["raices", "bellotas", "ramas"][(j.ciclo - 1) % 3]);
+        }
+    } else if (j.estado === "raices") {
+        if (j.t < dt * 1.5) {
+            brotarDelPiso(partida, j, h, "raiz", { alto: 3 * CELDA, aviso: 0.8, vida: 1.8, cuantas: j.vida <= 3 ? 5 : 3 });
+            partida.sonidos.push("excavar");
+        }
+        if (j.t >= 0.8 && j.t - dt < 0.8) { partida.sonidos.push("raiz"); partida.temblor = Math.max(partida.temblor, 0.2); }
+        if (j.t > 1.9) cambiarEstado(j, "anda");
+    } else if (j.estado === "bellotas") {
+        // Sacude la copa: caen bellotas del techo, cerca de ti (primero tiemblan arriba y se ve su sombra abajo).
+        if (j.t >= 0.4 && j.t - dt < 0.4) {
+            const cuantas = j.vida <= 3 ? 6 : 4;
+            const base = centroX(h);
+            for (let i = 0; i < cuantas; i++) {
+                const x = Math.max(j.arena.x0 + CELDA, Math.min(j.x - 12, base + (i - (cuantas - 1) / 2) * 34 + (partida.azar() - 0.5) * 12));
+                partida.proyectiles.push({ tipo: "bellota", x, y: CELDA + 2, ancho: 8, alto: 9, vx: 0, vy: 0, gravedad: 520,
+                                           aviso: 0.55 + i * 0.12, vida: 4, solido: true, sombra: j.suelo });
+            }
+            partida.sonidos.push("crujido");
+        }
+        if (j.t > 1.9) cambiarEstado(j, "anda");
+    } else if (j.estado === "ramas") {
+        // Levanta las ramas (aviso) y golpea el piso: una onda corre hacia ti (con poca vida, dos).
+        if (j.t >= 0.9 && j.t - dt < 0.9) {
+            onda(partida, centroX(j) + hacia * (j.ancho / 2), j.suelo, hacia, 125 * f);
+            partida.temblor = Math.max(partida.temblor, 0.45);
+            partida.sonidos.push("retumbo");
+            polvo(partida, centroX(j) + hacia * 18, j.suelo - 2, 5, 60, 18);
+        }
+        if (j.vida <= 3 && j.t >= 1.5 && j.t - dt < 1.5) onda(partida, centroX(j) + hacia * (j.ancho / 2), j.suelo, hacia, 150 * f);
+        if (j.t > (j.vida <= 3 ? 1.7 : 1.2)) cambiarEstado(j, "trabado");
+    } else if (j.estado === "trabado") {
+        // Las ramas quedaron clavadas: no puede moverse. Le sale savia del hueco.
+        if (Math.floor(j.t / 0.4) !== Math.floor((j.t - dt) / 0.4)) {
+            particula(partida, { tipo: "chispa", x: centroX(j), y: j.y + 16, vx: (partida.azar() - 0.5) * 30, vy: -30, gravedad: 160, vida: 0.6, color: "#bef264" });
+        }
+        if (j.t > 2.6 - 0.15 * (j.def.golpes - j.vida)) cambiarEstado(j, "suelta");
+    } else if (j.estado === "suelta") {
+        if (j.t > 0.5) cambiarEstado(j, "anda");
+    }
+}
+
+// --- (v215) El Rey Hueco: flota sobre la arena. Lanza orbes de vacío que te persiguen, hace salir manos de sombra
+// del piso y trae el eclipse: todo se apaga, y en la oscuridad baja al suelo a «vaciar» la Llama. Ahí, con la corona
+// a tu alcance, se le pisa. Con poca vida, todo es más rápido y más. ---
+function rey(partida, j, h, hacia, dt) {
+    const f = furia(j);
+    j.vulnerable = j.estado === "vacia";
+    j.intangible = false;
+    j.alfa = 1;
+    const altura = j.inicio.y + Math.sin(partida.reloj * 1.6) * 6;
+    if (j.estado === "anda") {
+        j.mira = hacia;
+        const meta = Math.max(j.arena.x0 + 4, Math.min(j.arena.x1 - j.ancho - 4, centroX(h) - j.ancho / 2 + (centroX(h) < (j.arena.x0 + j.arena.x1) / 2 ? 40 : -40)));
+        j.x = acercar(j.x, meta, 42 * f * dt);
+        j.y = acercar(j.y, altura, 60 * dt);
+        if (j.t > 1.4 / f) {
+            j.ciclo += 1;
+            cambiarEstado(j, ["orbes", "manos", "eclipse"][(j.ciclo - 1) % 3]);
+        }
+    } else if (j.estado === "orbes") {
+        j.mira = hacia;
+        j.y = acercar(j.y, altura, 60 * dt);
+        if (j.t >= 0.5 && j.t - dt < 0.5) {
+            const cuantos = j.vida <= 3 ? 5 : 3;
+            const base = Math.atan2(centroY(h) - centroY(j), centroX(h) - centroX(j));
+            for (let i = 0; i < cuantos; i++) {
+                const giro = (i - (cuantos - 1) / 2) * 0.55;
+                partida.proyectiles.push({ tipo: "vacio", x: centroX(j) - 5, y: centroY(j) - 5, ancho: 10, alto: 10,
+                                           vx: Math.cos(base + giro) * 58 * f, vy: Math.sin(base + giro) * 58 * f,
+                                           gravedad: 0, vida: 5, busca: 1.3, solido: true });
+            }
+            partida.sonidos.push("vacio");
+        }
+        if (j.t > 1.3) cambiarEstado(j, "anda");
+    } else if (j.estado === "manos") {
+        j.y = acercar(j.y, altura, 60 * dt);
+        if (j.t < dt * 1.5) {
+            brotarDelPiso(partida, j, h, "mano", { alto: 3 * CELDA, aviso: 0.85, vida: 1.9, cuantas: j.vida <= 3 ? 5 : 3 });
+            partida.sonidos.push("sellar");
+        }
+        if (j.t >= 0.85 && j.t - dt < 0.85) partida.sonidos.push("vacio");
+        if (j.t > 2) cambiarEstado(j, "anda");
+    } else if (j.estado === "eclipse") {
+        // Apaga la luz y se desvanece; reaparece en el suelo, lejos de ti.
+        if (j.t < dt * 1.5) {
+            partida.nube = 3.2;
+            partida.sonidos.push("eclipse");
+        }
+        j.alfa = Math.max(0, 1 - j.t / 0.5);
+        j.intangible = j.t > 0.2;
+        if (j.t >= 0.6) {
+            reaparecerEnElSuelo(partida, j, h);
+            cambiarEstado(j, "aparece");
+            chispa(partida, centroX(j), centroY(j), "#c4b5fd");
+        }
+    } else if (j.estado === "aparece") {
+        j.alfa = Math.min(1, j.t / 0.35);
+        j.intangible = j.t < 0.15;
+        if (j.t >= 0.35) cambiarEstado(j, "vacia");
+    } else if (j.estado === "vacia") {
+        // Clava el cetro en el piso y «vacía»: la luz se le escapa hacia él en hilos. Con poca vida suelta un orbe.
+        if (Math.floor(j.t / 0.15) !== Math.floor((j.t - dt) / 0.15)) {
+            const a = partida.azar() * Math.PI * 2;
+            particula(partida, { tipo: "chispa", x: centroX(j) + Math.cos(a) * 40, y: centroY(j) + Math.sin(a) * 30,
+                                 vx: -Math.cos(a) * 80, vy: -Math.sin(a) * 60, gravedad: 0, vida: 0.45, color: "#fde68a" });
+        }
+        if (j.vida <= 3 && j.t >= 1.0 && j.t - dt < 1.0) {
+            partida.proyectiles.push({ tipo: "vacio", x: centroX(j) - 5, y: j.y - 6, ancho: 10, alto: 10, vx: 0, vy: -50,
+                                       gravedad: 0, vida: 4, busca: 1.4, solido: true });
+            partida.sonidos.push("vacio");
+        }
+        if (j.t > 2.4 - 0.12 * (j.def.golpes - j.vida)) cambiarEstado(j, "eleva");
     } else if (j.estado === "eleva") {
         j.y -= 110 * dt;
         if (j.y <= j.inicio.y) { j.y = j.inicio.y; cambiarEstado(j, "anda"); }
