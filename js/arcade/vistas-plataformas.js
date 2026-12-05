@@ -85,6 +85,7 @@ export function mapaDeLaSenda(estado, { elegido, fichas, caido }) {
                 <div class="senda-mundo-cabeza">
                     <span class="senda-mundo-titulo"><small>Mundo ${m.numero}</small> ${m.nombre}</span>
                     <span class="senda-mundo-reliquias">◆ ${reliquias}/${totales}</span>
+                    ${abierto ? `<button type="button" class="senda-escena" data-accion="senda-escena" data-mundo="${m.numero}" aria-label="Ver la historia del Mundo ${m.numero}">🎬</button>` : ""}
                 </div>
                 <div class="senda-camino-caja">
                     <img class="senda-portada" data-senda-portada="${m.numero}" alt="" />
@@ -112,6 +113,9 @@ export function mapaDeLaSenda(estado, { elegido, fichas, caido }) {
             <p class="nota">Golpea desde abajo los bloques con runa. Hay bloques escondidos, paredes falsas y caminos altos: ahí están las
                <b>reliquias</b> (3 por nivel; solo cuentan si llegas al Arco de la Llama). Los jefes solo se pueden pisar cuando quedan
                aturdidos o cansados (les giran estrellitas sobre la cabeza).</p>
+            <p class="nota"><b>Bajo el agua</b> (Mundo 6), cada toque de saltar es una brazada; cerca de la superficie, saltar te saca del agua.
+               Las burbujas sobre tu cabeza son tu aliento: respira afuera o en los <b>respiraderos</b>. El fuego se apaga bajo el agua.
+               La <b>Aguaviva</b> no se pisa: esquívala.</p>
         </details>`;
 }
 

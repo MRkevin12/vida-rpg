@@ -522,6 +522,116 @@ const N5_J = nivel({
 });
 
 
+// ===================== Mundo 6: El Mar de Abajo (v214) =====================
+// Bajo el Archivo, la tinta se aclara hasta volverse agua: un mar quieto bajo la roca. Se nada a brazadas (saltar),
+// se cuida el aliento (respiraderos «V» y bolsas de aire) y se aprovechan (o se resisten) las corrientes.
+// agua: [[c0, c1, f]] = el agua, desde la fila f hasta el fondo · corrientes: [[c0, c1, f0, f1, vx, vy]] (puntos por segundo).
+
+const N6_1 = nivel({
+    id: "6-1", mundo: 6, numero: 1, nombre: "La orilla de Velmar", tiempo: 320, ancho: 200,
+    consejo: "Bajo el agua, cada toque de saltar es una brazada. Cerca de la superficie, saltar te saca. Cuida el aliento.",
+    agua: [[25, 44, 10], [63, 100, 8], [121, 157, 9]],
+    piezas: [
+        bloque(0, 9, 25, 4, "#"),                                       // la orilla: la tierra seca está más alta que el fondo
+        bloque(45, 9, 18, 4, "#"),
+        bloque(80, 7, 8, 3, "#"),                                       // una roca que asoma en la laguna (abajo, un hueco)
+        bloque(101, 9, 20, 4, "#"),
+        bloque(124, 2, 30, 7, "#"),                                     // la pared de roca: hay que bucear por debajo…
+        bloque(140, 6, 2, 3, "."),                                      // …y en el techo del túnel, una bolsa de aire
+        bloque(158, 9, 42, 4, "#"),
+        bloque(173, 7, 2, 2, "#"), bloque(176, 5, 10, 4, "#"),          // una colina al final…
+        escondite(182, 7, 3, 2, 185),                                   // …con un cuarto escondido
+    ],
+    filas: {
+        2: { 179: "ooo" },
+        4: { 178: "o", 184: "o" },
+        5: { 8: "?!?", 50: "?B?", 106: "?*?", 162: "$" },
+        6: { 66: "ooo", 91: "ooo" },
+        7: { 140: "R" },
+        8: { 3: "S", 6: "T", 15: "k", 21: "T", 47: "T", 52: "k", 60: "T", 84: "T", 104: "T", 110: "d", 112: "C", 118: "T",
+             160: "T", 165: "d", 169: "oo", 183: "R", 190: "k", 193: "T", 196: "F" },
+        10: { 68: "n", 70: "a", 90: "a", 134: "a" },
+        11: { 72: "ooo", 95: "n", 128: "ooo", 146: "n" },
+        12: { 29: "ooooo", 34: "d", 38: "ooo", 84: "R", 86: "o", 98: "o", 148: "V" },
+    },
+});
+
+const N6_2 = nivel({
+    id: "6-2", mundo: 6, numero: 2, nombre: "La ciudad hundida", tiempo: 340, ancho: 200,
+    consejo: "Bajo las bóvedas no hay aire. Respira en los pozos abiertos o en las burbujas de los respiraderos. Las corrientes te llevan.",
+    agua: [[0, 199, 3]],
+    corrientes: [[99, 140, 9, 12, 60, 0], [99, 140, 6, 8, -45, 0]],   // la calle: abajo te lleva, arriba te frena
+    piezas: [
+        techo(0, 200),
+        bloque(15, 2, 30, 4, "#"), bloque(53, 2, 38, 4, "#"),           // las bóvedas (sin aire debajo)
+        bloque(99, 2, 19, 4, "#"), bloque(122, 2, 19, 4, "#"), bloque(150, 2, 28, 4, "#"),
+        bloque(136, 4, 3, 2, "."),                                      // un nicho en la bóveda de la calle
+        bloque(20, 9, 6, 4, "="), bloque(32, 10, 3, 3, "="),            // las casas hundidas
+        bloque(60, 8, 4, 5, "="),
+        bloque(80, 8, 8, 5, "="), bloque(81, 10, 6, 3, "."), bloque(83, 8, 2, 2, "."),   // el templo: se entra por la chimenea
+        bloque(104, 11, 3, 2, "="), bloque(114, 10, 2, 3, "="),
+        bloque(160, 8, 10, 5, "="), escondite(161, 11, 3, 2, 160),      // una casa con una pared que no es pared
+        bloque(182, 10, 4, 3, "="), bloque(188, 8, 4, 5, "="),
+    ],
+    filas: {
+        2: { 6: "ooo", 47: "ooo", 93: "ooo", 143: "ooo" },
+        5: { 137: "R" },
+        6: { 8: "?!?", 27: "ooo", 66: "ooo", 128: "oooo", 190: "n" },
+        7: { 63: "o", 73: "a", 109: "oo" },
+        8: { 35: "a", 21: "oo", 155: "o", 172: "a" },
+        9: { 10: "n", 110: "a", 155: "n", 162: "ooo" },
+        10: { 66: "n", 120: "oooo" },
+        11: { 44: "o" },
+        12: { 3: "S", 30: "V", 40: "d", 48: "C", 70: "V", 85: "R", 88: "d", 95: "C", 126: "k", 131: "V", 162: "R", 176: "V", 185: "d", 196: "F" },
+    },
+});
+
+const N6_3 = nivel({
+    id: "6-3", mundo: 6, numero: 3, nombre: "Las corrientes del abismo", tiempo: 360, ancho: 210,
+    consejo: "Las corrientes fuertes no se pueden nadar en contra: sube o baja para salir de ellas. Los erizos del fondo pinchan.",
+    agua: [[10, 209, 7]],
+    corrientes: [
+        [12, 60, 10, 12, 95, 0],                                        // el río: te arrastra hacia adelante, sin remedio
+        [82, 112, 7, 12, 40, 0],                                        // entre los pilares, una corriente que ayuda
+        [115, 148, 7, 8, -70, 0],                                       // arriba de la repisa, el agua viene de frente
+    ],
+    piezas: [
+        techo(0, 210),
+        bloque(0, 6, 10, 7, "#"),                                       // la roca del inicio
+        bloque(30, 13, 4, 1, "."),                                      // una hondonada en el fondo del río (ahí no hay corriente)
+        bloque(61, 6, 12, 7, "#"),                                      // una isla para descansar
+        bloque(84, 9, 2, 4, "#"), bloque(92, 2, 2, 9, "#"),             // los pilares: por arriba, por abajo…
+        bloque(100, 9, 2, 4, "#"), bloque(108, 2, 2, 9, "#"),
+        bloque(115, 9, 34, 1, "="),                                     // la repisa larga: dos caminos, arriba y abajo
+        bloque(150, 6, 14, 7, "#"),
+        bloque(196, 6, 14, 7, "#"), escondite(197, 11, 4, 2, 196),      // la última roca, con un cuarto escondido abajo
+    ],
+    filas: {
+        2: { 65: "?!?", 155: "?*?" },
+        5: { 2: "S", 7: "T", 63: "T", 67: "C", 70: "d", 153: "T", 158: "d", 160: "C", 199: "T", 204: "k", 208: "F" },
+        7: { 40: "oooo", 88: "o", 104: "o", 120: "oooo", 182: "ooo" },
+        8: { 20: "a", 28: "a", 35: "n", 52: "a", 88: "a", 104: "a", 147: "R", 175: "a" },
+        10: { 185: "n" },
+        11: { 45: "a", 125: "n", 133: "oooo" },
+        12: { 22: "^^", 47: "^^", 96: "a", 120: "^^", 131: "V", 138: "^^", 140: "k", 170: "V", 199: "R" },
+        13: { 31: "R" },
+    },
+});
+
+const N6_J = nivel({
+    id: "6-J", mundo: 6, numero: 4, nombre: "La Bestia de las Mareas", tiempo: 300, ancho: 62,
+    jefe: "marea", arena: [30, 61],
+    agua: [[0, 61, 4]],
+    piezas: [techo(0, 62), bloque(10, 9, 6, 4, "=")],
+    filas: {
+        6: { 11: "?!?" },
+        8: { 12: "oo" },
+        11: { 4: "ooo", 20: "ooo" },
+        12: { 3: "S", 18: "V", 24: "C", 34: "V", 56: "b", 58: "V", 59: "F" },
+    },
+});
+
+
 // ===================== La historia de la Senda (v213) =====================
 // Una minihistoria que se cuenta de a poco: cada nivel tiene su pedacito (se lee en el mapa, antes de jugar)
 // y cada jefe, su desenlace (se lee al vencerlo).
@@ -546,17 +656,22 @@ const HISTORIA = {
     "5-2": "El Archivo guarda todo lo que el reino olvidó: canciones, rostros, promesas. Las runas se encienden al compás de un reloj que nadie ve.",
     "5-3": "Aquí terminan los recuerdos que nadie quiso guardar: se deshacen en un mar de tinta. Entre las olas flota una página con tu nombre.",
     "5-J": "El encapuchado del libro. Robó la Llama para que el reino olvidara y así nada volviera a doler. Para él, olvidar es piedad. Para ti, es rendirse.",
+    "6-1": "Por la grieta, la tinta se aclara hasta volverse agua. Abajo hay un mar quieto bajo la roca y, en la orilla, faroles de los primeros Vigías que todavía alumbran.",
+    "6-2": "Velmar, la ciudad de los primeros Vigías, se hundió para que nadie la saqueara. Sus calles siguen enteras bajo el agua, y en sus templos aún se lee el juramento de la Llama.",
+    "6-3": "Las corrientes bajan hacia un pozo donde la luz no llega. Algo respira allá abajo, y cada respiro mueve el mar entero.",
+    "6-J": "La Bestia nació de todo lo que el reino tiró al agua para no verlo más. No es malvada: tiene hambre de olvido. Y tú bajas cargado de recuerdos.",
 };
 const DESENLACE = {
     "1-J": "El caballero cae de rodillas y, por un instante, recuerda su nombre. Te lo dice en voz baja antes de desvanecerse.",
     "2-J": "El gólem se detiene y señala la montaña con su brazo de hierro. El encapuchado se fue por ahí.",
     "3-J": "El dragón se aparta de la grieta. Del otro lado, la fortaleza en llamas te espera.",
     "4-J": "La Llama vuelve a arder… y su luz descubre una escalera que baja, muy hondo, bajo la fortaleza.",
-    "5-J": "El libro del Archivista se cierra. Los recuerdos vuelven a sus dueños y, por primera vez en mucho tiempo, el reino dice tu nombre.",
+    "5-J": "El libro del Archivista se cierra y los recuerdos vuelven a sus dueños. Pero la tinta del mar se escurre por una grieta, hacia abajo, y algo enorme se mueve en lo hondo.",
+    "6-J": "La Bestia se hunde en calma y el mar se aclara. En el fondo de Velmar brilla el primer farol de los Vigías: lo enciendes con la Llama, y la Senda queda iluminada de punta a punta.",
 };
 
 // Todos, en el orden en que se juegan (cada uno con su pedacito de historia).
 export const NIVELES_DATOS = [
     N1_1, N1_2, N1_3, N1_J, N2_1, N2_2, N2_3, N2_J, N3_1, N3_2, N3_3, N3_J, N4_1, N4_2, N4_3, N4_J,
-    N5_1, N5_2, N5_3, N5_J,
+    N5_1, N5_2, N5_3, N5_J, N6_1, N6_2, N6_3, N6_J,
 ].map((n) => ({ ...n, historia: HISTORIA[n.id], ...(DESENLACE[n.id] ? { desenlace: DESENLACE[n.id] } : {}) }));

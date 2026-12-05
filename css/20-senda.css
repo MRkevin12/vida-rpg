@@ -868,3 +868,18 @@
     line-height: 1.35;
     color: #ddd6fe;
 }
+
+/* (v214) El botón 🎬 de cada mundo: vuelve a ver su historia (la llegada y, si venciste al jefe, el desenlace). */
+.senda-mundo-reliquias { margin-left: auto; }
+.senda-escena {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0;
+    font-size: 1.1rem;
+    color: #fff;
+    background: rgba(0, 0, 0, 0.35);
+    border: 1px solid #3a2e68;
+    border-radius: var(--esquina);
+    cursor: pointer;
+}
+.senda-escena:active { transform: translateY(1px); }

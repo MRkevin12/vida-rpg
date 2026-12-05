@@ -2,6 +2,16 @@
 
 Todas las versiones de Vida RPG. La versión instalada se ve en la app, en Ajustes.
 
+## v214 — La Senda del Reino: Mundo 6 (El Mar de Abajo) y cinemáticas
+
+- **Mundo 6** (`plataformas-niveles.js`): 6-1 «La orilla de Velmar», 6-2 «La ciudad hundida» (bóvedas sin aire, calle con dos corrientes), 6-3 «Las corrientes del abismo» (río que arrastra, pilares, repisa con dos caminos) y 6-J «La Bestia de las Mareas». Música «lectura».
+- **Agua** (`def.agua: [[c0, c1, f]]`): `prepararNivel` arma `n.agua` (una celda por byte) y `n.aguas`; `mojada(n, c, f)` y `enAgua(n, x, y)`. `FISICA.agua`: brazadas (saltar), hundirse despacio, salto para salir cerca de la superficie. `ALIENTO` (10 s): baja con la cabeza bajo el agua; sin aire = un golpe. Respiraderos `V` (columna de burbujas: sube y devuelve el aire) y corrientes (`def.corrientes: [[c0, c1, f0, f1, vx, vy]]`, empujan como una plataforma). El fuego se apaga en el agua (vapor). `alcanzable`: bajo el agua se puede flotar y nadar a celdas cercanas.
+- **Criaturas** `a` Aguaviva (conducta «medusa», no se pisa), `n` Sanguijuela («nadador»: patrulla y se lanza), `d` Ahogado (caminante del fondo).
+- **Jefe** `marea` (dibujo «kraken», `flota`): anda → tentáculos (salen del fondo con aviso) → apunta y embiste (suelta tinta: `partida.nube`) → traga (te arrastra hacia su boca) → se hunde agotada (vulnerable) → sube.
+- **Dibujo**: `PALETAS[6]`, `fondoMar` (cueva con rayos de luz, Velmar a lo lejos, columnas, algas y anémonas), nieve marina y burbujas, roca con conchas, alfombra de algas, algas que se mecen, faroles de los Vigías, balsas y repisas de coral; el agua (velo, superficie que ondula, reflejos, corrientes), respiraderos, burbujas y gotas, el aliento sobre la cabeza, tentáculos y la nube de tinta. Sonidos: brazada, chapuzon, respira, ahogo, vapor, marea, burbujas, tentaculo.
+- **Cinemáticas** (`js/arcade/cinematicas-senda.js`, archivo nuevo): llegada a cada mundo, antes de cada jefe y al vencerlo (con un final para toda la Senda). Usan `torre/cine.js` con fondos de `dibujo-plataformas.js › escenaDeMundo`. Se anotan en `estado.mapa.cines` (`senda-mundo-N`, `senda-jefe-N`, `senda-victoria-N`); el botón 🎬 de cada mundo las repite.
+- El desenlace del Archivista ahora lleva al Mundo 6.
+
 ## v213 — La Senda del Reino: Mundo 5 (El Archivo del Olvido) y la minihistoria
 
 - **Mundo 5** (`plataformas-niveles.js`): 5-1 «La escalera de tinta», 5-2 «La galería de los ecos» (pasillo con puertas de runas y torre bajo un tragaluz), 5-3 «El mar de tinta» (`suelo: "~"`, solo islas) y 5-J «El Archivista». Música «nocturno».

@@ -101,6 +101,15 @@ const SONIDOS = {
     pagina:    { onda: "sine",     volumen: 0.01, notas: [[600, 0, 0.02]], ruido: [[0, 0.07, 3200, 0.09, 5200, "bandpass"], [0.08, 0.06, 3600, 0.06, 5600, "bandpass"]] },
     tinta:     { onda: "sine",     volumen: 0.07, notas: [[300, 0, 0.2, 90]], ruido: [[0, 0.16, 700, 0.1, 250, "lowpass"]] },   // una gota espesa que cae
     susurro:   { onda: "sine",     volumen: 0.012, notas: [[180, 0, 1.4, 160]], ruido: [[0, 1.5, 900, 0.07, 1400, "bandpass"]] },
+    // (v214) El Mar de Abajo: agua grave y apagada (la brazada suena a cada rato: casi no se oye).
+    brazada:   { onda: "sine",     volumen: 0.015, notas: [[150, 0, 0.12, 110]], ruido: [[0, 0.16, 500, 0.06, 260, "lowpass"]] },
+    chapuzon:  { onda: "sine",     volumen: 0.05, notas: [[120, 0, 0.12, 70]], ruido: [[0, 0.3, 1400, 0.16, 500, "bandpass"], [0.05, 0.25, 700, 0.08, 300, "lowpass"]] },
+    respira:   { onda: "sine",     volumen: 0.01, notas: [[260, 0, 0.18, 320]], ruido: [[0, 0.22, 1200, 0.09, 2200, "bandpass"]] },
+    ahogo:     { onda: "sine",     volumen: 0.05, notas: [[230, 0, 0.09, 150], [200, 0.13, 0.09, 130]] },   // «blub, blub»: queda poco aire
+    vapor:     { onda: "sine",     volumen: 0.01, notas: [[300, 0, 0.05]], ruido: [[0, 0.3, 4200, 0.1, 2600, "highpass"]] },
+    marea:     { onda: "sine",     volumen: 0.03, notas: [[70, 0, 2.2, 58]], ruido: [[0, 2.4, 300, 0.1, 160, "lowpass"]] },
+    burbujas:  { onda: "sine",     volumen: 0.03, notas: [[380, 0, 0.06, 520], [300, 0.09, 0.06, 430], [420, 0.17, 0.06, 560]] },
+    tentaculo: { onda: "sawtooth", volumen: 0.06, notas: [[90, 0, 0.35, 45]], ruido: [[0, 0.35, 600, 0.2, 150, "lowpass"]] },
 };
 
 // ===== (v58) Las voces de las criaturas =====

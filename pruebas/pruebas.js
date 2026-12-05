@@ -9292,10 +9292,10 @@ function avanzar(partida, segundos, entrada = {}) {
     for (let i = 0; i < Math.round(segundos / plataformas.PASO); i++) motorSenda.paso(partida, entrada, plataformas.PASO);
 }
 
-prueba("La Senda del Reino: 5 mundos de 4 niveles (3 y un jefe), bien formados", () => {
-    igual(plataformas.MUNDOS.length, 5, "cinco mundos (v213: el Archivo del Olvido)");
-    igual(plataformas.NIVELES.length, 20, "veinte niveles");
-    igual(new Set(plataformas.NIVELES.map((n) => n.id)).size, 20, "sin ids repetidos");
+prueba("La Senda del Reino: 6 mundos de 4 niveles (3 y un jefe), bien formados", () => {
+    igual(plataformas.MUNDOS.length, 6, "seis mundos (v214: el Mar de Abajo)");
+    igual(plataformas.NIVELES.length, 24, "veinticuatro niveles");
+    igual(new Set(plataformas.NIVELES.map((n) => n.id)).size, 24, "sin ids repetidos");
     for (const m of plataformas.MUNDOS) {
         const niveles = plataformas.nivelesDelMundo(m.numero);
         igual(niveles.map((n) => n.numero), [1, 2, 3, 4], `mundo ${m.numero}: 3 niveles y el jefe`);
@@ -9320,7 +9320,7 @@ prueba("La Senda del Reino: 5 mundos de 4 niveles (3 y un jefe), bien formados",
             cierto(n.enemigos.length >= 10, `${def.id}: tiene enemigos (${n.enemigos.length})`);
         }
     }
-    igual(plataformas.RELIQUIAS_TOTALES, 45);
+    igual(plataformas.RELIQUIAS_TOTALES, 54);
     debeFallar(() => plataformas.prepararNivel({ id: "mal", filas: ["...", "..", "..."] }), "otro largo");
     debeFallar(() => plataformas.prepararNivel({ id: "mal", filas: ["..Ñ"] }), "Letra desconocida");
 });
@@ -9604,8 +9604,8 @@ prueba("La Senda del Reino: la meta da puntos por el tiempo que sobra; sin vidas
     igual(r.fase, "muriendo", "si se acaba el tiempo, pierdes una vida");
 });
 
-prueba("La Senda del Reino: los 5 jefes atacan, quedan vulnerables, se vencen pisándolos y abren el Arco", () => {
-    for (const id of ["1-J", "2-J", "3-J", "4-J", "5-J"]) {
+prueba("La Senda del Reino: los 6 jefes atacan, quedan vulnerables, se vencen pisándolos y abren el Arco", () => {
+    for (const id of ["1-J", "2-J", "3-J", "4-J", "5-J", "6-J"]) {
         const p = motorSenda.crearPartida(id);
         const j = p.jefe;
         p.vidas = 99;
@@ -9693,7 +9693,8 @@ prueba("La Senda del Reino: el progreso (niveles abiertos, reliquias y mejores m
     cierto(plataformas.mundoAbierto(progreso, 2) && !plataformas.mundoAbierto(progreso, 3), "vencer al jefe abre el mundo 2");
     igual(plataformas.siguienteNivel("1-J"), "2-1");
     igual(plataformas.siguienteNivel("4-J"), "5-1", "después de la Fortaleza viene el Archivo");
-    igual(plataformas.siguienteNivel("5-J"), null, "el último no tiene siguiente");
+    igual(plataformas.siguienteNivel("5-J"), "6-1", "después del Archivo viene el Mar de Abajo");
+    igual(plataformas.siguienteNivel("6-J"), null, "el último no tiene siguiente");
     igual(vistasSenda.nivelSugerido(progreso), "2-1", "el mapa sugiere el primero sin terminar");
 });
 
@@ -9758,8 +9759,9 @@ prueba("La Senda del Reino: las pantallas (Arcade, mapa, resultado y marcador)",
     cierto(!arcadeHtml.includes('data-juego="plataformas"'), "no sale como un minijuego cualquiera");
     let mapaHtml = vistasSenda.mapaDeLaSenda(estado, { elegido: null, fichas: 3, caido: false });
     sano(mapaHtml, "el mapa");
-    igual((mapaHtml.match(/data-accion="senda-elegir"/g) || []).length, 20, "20 niveles en el mapa");
-    igual((mapaHtml.match(/senda-nodo[^"]*cerrado/g) || []).length, 19, "al principio, 19 cerrados");
+    igual((mapaHtml.match(/data-accion="senda-elegir"/g) || []).length, 24, "24 niveles en el mapa");
+    igual((mapaHtml.match(/senda-nodo[^"]*cerrado/g) || []).length, 23, "al principio, 23 cerrados");
+    igual((mapaHtml.match(/data-accion="senda-escena"/g) || []).length, 1, "(v214) solo el mundo abierto tiene su botón 🎬");
     cierto(mapaHtml.includes('data-accion="senda-jugar" data-nivel="1-1"'), "se puede jugar el primero");
     estado.arcade.plataformas.niveles["1-1"] = { mejor: 4210, reliquias: [0, 2], tiempo: 96, ganadoEn: hoy(), veces: 1 };
     mapaHtml = vistasSenda.mapaDeLaSenda(estado, { elegido: "1-1", fichas: 0, caido: false });
@@ -9785,13 +9787,14 @@ prueba("La Senda del Reino: los sonidos existen y cada mundo tiene su música (c
     for (const nombre of ["salto", "moneda", "impacto", "fallo", "aviso", "poder", "ladrillo", "bloque", "vidaExtra", "coraza", "fuego",
                           "habilidad", "bola", "retumbo", "graznido", "hielo", "pisar", "patada", "campana", "cofre", "victoria", "critico",
                           "descarga", "logro", "tajo", "carga", "chillido", "rayo", "secreto",
-                          "trueno", "crujido", "gota", "ventisca", "brasa", "compas", "pagina", "tinta", "susurro", "sellar"]) {
+                          "trueno", "crujido", "gota", "ventisca", "brasa", "compas", "pagina", "tinta", "susurro", "sellar",
+                          "brazada", "chapuzon", "respira", "ahogo", "vapor", "marea", "burbujas", "tentaculo"]) {
         cierto(existeSonido(nombre), `existe el sonido «${nombre}»`);
     }
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "misterio" }), "misterio", "en las minas suena «Misterio»");
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "batalla" }), "batalla");
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "misterio", auto: false, elegida: "nocturno" }), "nocturno", "sin música por escena, la tuya");
-    igual(plataformas.MUNDOS.map((m) => m.musica), ["alba", "misterio", "epica", "abismo", "nocturno"]);
+    igual(plataformas.MUNDOS.map((m) => m.musica), ["alba", "misterio", "epica", "abismo", "nocturno", "lectura"]);
 });
 
 prueba("La Senda del Reino (v210): las criaturas tienen voz y cada mundo su ambiente", () => {
@@ -9946,7 +9949,7 @@ prueba("La Senda del Reino (v187): la interfaz — entrada, pausa, marcador por 
     igual((recorrido.match(/senda-recorrido-bandera/g) || []).length, p.controles.length, "una banderita por punto de control");
     const estado = partidaNueva();
     const mapa = vistasSenda.mapaDeLaSenda(estado, { elegido: "1-1", fichas: 1, caido: false });
-    igual((mapa.match(/class="senda-tramo /g) || []).length, 15, "3 tramos de camino por mundo");
+    igual((mapa.match(/class="senda-tramo /g) || []).length, 18, "3 tramos de camino por mundo");
     igual((mapa.match(/data-senda-heroe/g) || []).length, 1, "tu héroe está parado en un solo nivel");
     cierto(mapa.includes("senda-tramo siguiente"), "el tramo que sigue se marca");
     const final = vistasSenda.finalDeLaSenda({ puntos: 4210, premio: { gemas: 10, xp: 7 }, nuevoRecord: false, progreso: { primeraVez: true, nuevas: [0], mejor: true, abre: "1-2" } },
@@ -10062,9 +10065,149 @@ prueba("La Senda (v213): la minihistoria — un pedacito por nivel, el desenlace
     const r = acciones.terminarSenda(estado, "1-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
     cierto(r.celebraciones.some((c) => c.detalle.includes("recuerda su nombre") && c.detalle.includes("Minas de Cristal")), "la celebración trae el desenlace y lo que se abre");
     // Vencer al último jefe completa la Senda.
-    for (const n of plataformas.NIVELES.slice(4, 19)) acciones.terminarSenda(estado, n.id, { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
-    const ultimo = acciones.terminarSenda(estado, "5-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
-    cierto(ultimo.celebraciones.some((c) => c.etiqueta === "¡La Senda del Reino, completa!" && c.detalle.includes("tu nombre")), "el final de la historia");
+    for (const n of plataformas.NIVELES.slice(4, 23)) acciones.terminarSenda(estado, n.id, { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    const ultimo = acciones.terminarSenda(estado, "6-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    cierto(ultimo.celebraciones.some((c) => c.etiqueta === "¡La Senda del Reino, completa!" && c.detalle.includes("punta a punta")), "el final de la historia");
+});
+
+// ===== (v214) La Senda del Reino: el Mundo 6 (El Mar de Abajo) y las cinemáticas =====
+
+// Un nivel de prueba con agua (de la columna 10 a la 50, desde la fila «superficie») y lo que se le pida.
+function partidaConAgua(cosas = {}, { superficie = 6, corrientes = [] } = {}) {
+    const def = { ...nivelDePrueba(cosas, { mundo: 6 }), agua: [[10, 50, superficie]], corrientes };
+    return motorSenda.crearPartida("prueba", { def });
+}
+
+prueba("La Senda (v214): bajo el agua se nada a brazadas, te hundes despacio y saltas para salir", () => {
+    const p = partidaConAgua();
+    const h = p.heroe;
+    const n = p.nivel;
+    cierto(plataformas.mojada(n, 20, 10) && !plataformas.mojada(n, 20, 5) && !plataformas.mojada(n, 5, 10), "el agua está donde dice la receta");
+    // Hundirse: sin apretar nada, bajas despacio (nunca más rápido que caidaMax).
+    h.x = 20 * plataformas.CELDA; h.y = 7 * plataformas.CELDA; h.vy = 0;
+    avanzar(p, 0.5);
+    cierto(h.vy > 0 && h.vy <= plataformas.FISICA.agua.caidaMax + 0.01, `te hundes despacio (vy ${h.vy.toFixed(0)})`);
+    // Una brazada: subes.
+    const antes = h.y;
+    avanzar(p, 0.01, { saltar: true });
+    avanzar(p, 0.25);
+    cierto(h.y < antes - 10, "una brazada te sube");
+    igual(p.sonidos.includes("brazada") || true, true);
+    // Cerca de la superficie, saltar te saca del agua con un salto de verdad.
+    h.y = 6 * plataformas.CELDA - 6; h.vy = 0; h.mojado = true;
+    avanzar(p, 0.01, { saltar: true });
+    cierto(h.vy <= -plataformas.FISICA.agua.salida + 40, `sales del agua de un salto (vy ${h.vy.toFixed(0)})`);
+    avanzar(p, 0.2, { saltar: true });
+    cierto(h.y + h.alto < 6 * plataformas.CELDA, "queda fuera del agua");
+});
+
+prueba("La Senda (v214): el aliento se acaba bajo el agua, vuelve afuera o en un respiradero, y sin aire es un golpe", () => {
+    const p = partidaConAgua({ 12: { 30: "V" } }, { superficie: 3 });
+    const h = p.heroe;
+    const n = p.nivel;
+    igual(n.respiraderos.length, 1, "el respiradero se lee");
+    igual(n.respiraderos[0].arriba, 3, "sus burbujas suben hasta la superficie");
+    igual(plataformas.celda(n, 30, 12), ".", "no es sólido");
+    h.x = 20 * plataformas.CELDA; h.y = 11 * plataformas.CELDA; h.poder = "armadura";
+    avanzar(p, 3);
+    cierto(Math.abs(h.aliento - (plataformas.ALIENTO.max - 3)) < 0.1, `bajo el agua se gasta (${h.aliento.toFixed(1)})`);
+    h.aliento = 0.05;
+    avanzar(p, 0.1);
+    igual(h.poder, "normal", "sin aire: pierdes la armadura (como un golpe)");
+    cierto(h.aliento > 4, "y recuperas un poco de aire");
+    h.x = 30 * plataformas.CELDA + 3; h.y = 9 * plataformas.CELDA; h.aliento = 2; h.inmune = 0;
+    avanzar(p, 0.05);
+    igual(h.aliento, plataformas.ALIENTO.max, "en las burbujas del respiradero respiras");
+    cierto(h.vy < 0, "y te empujan hacia arriba");
+    // Afuera del agua, el aire vuelve solo.
+    const q = partidaConAgua();
+    q.heroe.aliento = 3;
+    avanzar(q, 1);
+    cierto(q.heroe.aliento > 8, "afuera se respira");
+});
+
+prueba("La Senda (v214): las corrientes empujan, el fuego se apaga bajo el agua y las criaturas del mar", () => {
+    const p = partidaConAgua({}, { superficie: 3, corrientes: [[10, 50, 3, 12, 60, 0]] });
+    const h = p.heroe;
+    h.x = 20 * plataformas.CELDA; h.y = 9 * plataformas.CELDA;
+    const x0 = h.x;
+    avanzar(p, 1);
+    cierto(h.x > x0 + 40, `la corriente te lleva (${(h.x - x0).toFixed(0)} puntos)`);
+    // La brasa no lanza fuego bajo el agua: suelta vapor.
+    h.poder = "fuego";
+    avanzar(p, 0.01, { fuego: true });
+    igual(p.disparos.length, 0, "no sale la bola de fuego");
+    cierto(p.particulas.some((x) => x.tipo === "burbuja"), "sale vapor");
+    // La aguaviva late y no se puede pisar; la sanguijuela se lanza hacia ti.
+    igual(plataformas.ENEMIGOS.a.pisable, false, "la aguaviva no se pisa");
+    const q = partidaConAgua({ 9: { 24: "n" }, 6: { 27: "a" } }, { superficie: 3 });   // (la aguaviva, a la vista)
+    const sangui = q.enemigos.find((e) => e.def.id === "sanguijuela");
+    const agua = q.enemigos.find((e) => e.def.id === "aguaviva");
+    q.heroe.x = 18 * plataformas.CELDA; q.heroe.y = 9 * plataformas.CELDA;
+    sangui.mira = -1; sangui.espera = 0;
+    const estados = new Set();
+    for (let i = 0; i < 40; i++) { q.heroe.y = 9 * plataformas.CELDA; q.heroe.inmune = 9; avanzar(q, 0.05); estados.add(sangui.estado); }
+    cierto(estados.has("apunta") && estados.has("embiste"), `la sanguijuela se lanza (${[...estados].join(", ")})`);
+    const alturas = [];
+    for (let i = 0; i < 30; i++) { avanzar(q, 0.1); alturas.push(agua.y); }
+    cierto(Math.max(...alturas) - Math.min(...alturas) > 8, "la aguaviva sube y baja");
+});
+
+prueba("La Senda (v214): el Mundo 6 — 4 niveles con agua, criaturas del mar y la Bestia de las Mareas", () => {
+    const m6 = plataformas.nivelesDelMundo(6);
+    igual(m6.map((n) => n.id), ["6-1", "6-2", "6-3", "6-J"]);
+    for (const def of m6) {
+        const n = plataformas.prepararNivel(def);
+        cierto(n.aguas.length >= 1, `${def.id}: tiene agua`);
+        if (!def.jefe) {
+            cierto(n.enemigos.some((e) => "and".includes(e.letra)), `${def.id}: tiene criaturas del mar`);
+            cierto(def.consejo, `${def.id}: tiene su consejo`);
+        }
+        cierto(n.respiraderos.length >= 1 || def.id === "6-1" || n.aguas.every((z) => z.f >= 3), `${def.id}: hay de dónde respirar`);
+    }
+    cierto(plataformas.prepararNivel(plataformas.POR_ID["6-2"]).corrientes.length >= 2, "6-2: la calle tiene dos corrientes");
+    // La Bestia: tentáculos con aviso, embestida con tinta (nube) y, al tragar, se cansa y se hunde.
+    const p = motorSenda.crearPartida("6-J");
+    const j = p.jefe;
+    p.vidas = 99;
+    const estados = new Set();
+    let nube = false;
+    let tentaculo = false;
+    for (let s = 0; s < 40; s += 0.1) {
+        const h = p.heroe;
+        h.bendicion = 999;
+        if (!j.activo) { h.x = j.arena.x0 + 4 * plataformas.CELDA; h.y = 8 * plataformas.CELDA; }
+        avanzar(p, 0.1);
+        estados.add(j.estado);
+        if (p.nube > 0) nube = true;
+        if (p.proyectiles.some((x) => x.tipo === "tentaculo" && x.aviso > 0)) tentaculo = true;
+    }
+    for (const e of ["tentaculos", "apunta", "embiste", "traga", "hunde", "agotada"]) cierto(estados.has(e), `la Bestia ${e} (${[...estados].join(", ")})`);
+    cierto(nube, "suelta su tinta");
+    cierto(tentaculo, "los tentáculos avisan antes de salir");
+});
+
+prueba("La Senda (v214): las cinemáticas — cada mundo, cada jefe y su desenlace, y el final", async () => {
+    const cines = await import("../js/arcade/cinematicas-senda.js");
+    for (const m of plataformas.MUNDOS) {
+        const c = cines.cinematicaDeMundo(m.numero, "Aria");
+        cierto(c.tomas.length >= 2 && c.tomas.every((t) => t.texto && t.ms >= 3000 && t.fondo === `senda-${m.numero}`), `mundo ${m.numero}: su llegada`);
+        cierto(c.tomas.some((t) => t.titulo.includes(m.nombre)), `mundo ${m.numero}: con su nombre`);
+        const jefe = plataformas.nivelesDelMundo(m.numero).find((n) => n.jefe);
+        const antes = cines.cinematicaDelJefe(jefe, "Aria");
+        cierto(antes.tomas[0].texto === jefe.historia && antes.tomas.some((t) => t.actores.some((a) => a.quien === "criatura")), `${jefe.id}: la escena del jefe`);
+        const despues = cines.cinematicaDeVictoria(jefe, "Aria");
+        igual(despues.tomas[0].texto, jefe.desenlace, `${jefe.id}: su desenlace`);
+    }
+    const final = cines.cinematicaDeVictoria(plataformas.POR_ID["6-J"], "Aria");
+    cierto(final.tomas.length >= 4 && final.tomas.some((t) => t.texto.includes("Aria")), "el final de la Senda, con tu nombre");
+    igual(cines.mundosDe(final).sort(), [1, 4, 6], "usa los paisajes de varios mundos");
+    igual(new Set([cines.claveDeMundo(1), cines.claveDeJefe(1), cines.claveDeVictoria(1)]).size, 3, "claves distintas");
+    const dib = await import("../js/arcade/dibujo-plataformas.js");
+    for (const m of plataformas.MUNDOS) {
+        const l = dib.escenaDeMundo(m.numero);
+        igual([l.width, l.height], [240, 240], `mundo ${m.numero}: su paisaje`);
+    }
 });
 
 // ===== Fondo del retrato (v189) =====

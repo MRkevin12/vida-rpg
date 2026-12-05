@@ -10,7 +10,11 @@
 import * as P from "./plataformas.js";
 import * as motor from "./plataformas-motor.js";
 import * as vistasSenda from "./vistas-plataformas.js";
-import { crearPintor, miniaturaDeMundo } from "./dibujo-plataformas.js";
+import { crearPintor, miniaturaDeMundo, escenaDeMundo } from "./dibujo-plataformas.js";
+import * as cinesSenda from "./cinematicas-senda.js";
+import * as cine from "../torre/cine.js";
+import * as bestiario from "../torre/bestiario.js";
+import * as datos from "../datos.js";
 import * as acciones from "../acciones.js";
 import * as arcade from "./arcade.js";
 import * as sprites from "../dibujo/sprites.js";
@@ -127,6 +131,52 @@ export function pintarPortadasSenda(raiz = document) {
 }
 
 
+// ===== Las cinemáticas (v214) =====
+// Al llegar a un mundo, antes de un jefe y al vencerlo (ver cinematicas-senda.js). Cada una sale una vez; con
+// «forzar» se vuelve a ver (el botón 🎬 del mapa). Usa el reproductor de la Torre (torre/cine.js).
+const escenas = {};   // los paisajes ya dibujados (uno por mundo)
+async function verEscena(clave, cinematica, { forzar = false, jefe = null } = {}) {
+    if (!cinematica || !$("#cine").hidden) return;
+    if (!forzar) {
+        const toca = acciones.verCinematica(estado, clave);
+        datos.guardar(estado);
+        if (!toca) return;
+    }
+    const imagenes = { salas: {}, actores: {}, retratos: {}, tallaCriatura: 96 };
+    try {
+        for (const mundo of cinesSenda.mundosDe(cinematica)) {
+            escenas[mundo] ||= escenaDeMundo(mundo).toDataURL("image/png");
+            imagenes.salas[`senda-${mundo}`] = escenas[mundo];
+        }
+        const tareas = [sprites.spriteDeHeroe(avatarActual()).then((d) => { imagenes.heroe = d; })];
+        if (jefe) {
+            const id = P.JEFES[jefe].id;
+            imagenes.tallaCriatura = Math.min(110, bestiario.CRIATURAS[id]?.talla || 96);
+            tareas.push(sprites.spriteDeMonstruo(id, avatarActual()).then((d) => { imagenes.criatura = d; }));
+        }
+        await Promise.all(tareas);
+    } catch { /* si algo no se pudo dibujar, la escena sale igual (sin ese dibujo) */ }
+    await cine.reproducir(cinematica, imagenes, { sonar });
+}
+
+// Las escenas que tocan antes de jugar un nivel: la llegada al mundo (en su primer nivel) y la del jefe.
+async function escenasAntesDe(def) {
+    const nombre = estado.personaje.nombre;
+    if (def.numero === 1) await verEscena(cinesSenda.claveDeMundo(def.mundo), cinesSenda.cinematicaDeMundo(def.mundo, nombre));
+    if (def.jefe) await verEscena(cinesSenda.claveDeJefe(def.mundo), cinesSenda.cinematicaDelJefe(def, nombre), { jefe: def.jefe });
+}
+
+// El botón 🎬 de cada mundo en el mapa: su llegada y, si ya venciste a su jefe, su desenlace.
+async function repetirEscenas(numero) {
+    const nombre = estado.personaje.nombre;
+    await verEscena(null, cinesSenda.cinematicaDeMundo(numero, nombre), { forzar: true });
+    const jefe = P.nivelesDelMundo(numero).find((n) => n.jefe);
+    if (jefe && P.nivelGanado(estado.arcade.plataformas, jefe.id)) {
+        await verEscena(null, cinesSenda.cinematicaDeVictoria(jefe, nombre), { forzar: true, jefe: jefe.jefe });
+    }
+}
+
+
 // ===== Jugar un nivel =====
 
 function cargarImagen(direccion) {
@@ -159,6 +209,12 @@ async function cargarImagenes(partida) {
 
 async function jugarNivel(nivelId) {
     if (juego && !juego.terminado) return;
+    // (v214) Antes de gastar la ficha: la escena del mundo o del jefe, si toca (y si de verdad puedes jugar).
+    const antes = P.POR_ID[nivelId];
+    if (antes && P.nivelAbierto(estado.arcade.plataformas, nivelId) && arcade.fichasDisponibles(estado) > 0 && !calcularVida(estado, hoy()).caido) {
+        await escenasAntesDe(antes);
+        if (juego && !juego.terminado) return;
+    }
     if (!ejecutar(() => acciones.empezarSenda(estado, nivelId))) return;   // gasta la ficha (o dice por qué no)
     detenerJuego();
     elegido = nivelId;
@@ -329,7 +385,7 @@ function mostrarAviso(texto, tipo = "") {
 }
 
 // Termina el nivel y cobra (también si saliste a la mitad: cuentan los puntos que llevabas).
-function terminarNivel(salio) {
+async function terminarNivel(salio) {
     if (!juego || juego.cobrado) return;
     const { partida, nivelId } = juego;
     juego.terminado = true;
@@ -340,6 +396,11 @@ function terminarNivel(salio) {
         gano: false, puntos: Math.floor(partida.puntos), reliquias: [...partida.reliquias], tiempo: Math.round(partida.usado),
         monedas: partida.monedas, enemigos: partida.enemigosVencidos,
     };
+    // (v214) La primera vez que vences a un jefe: su escena (antes del resultado y las celebraciones).
+    const def = P.POR_ID[nivelId];
+    if (!salio && resultado.gano && def?.jefe && !P.nivelGanado(estado.arcade.plataformas, nivelId)) {
+        await verEscena(cinesSenda.claveDeVictoria(def.mundo), cinesSenda.cinematicaDeVictoria(def, estado.personaje.nombre), { jefe: def.jefe });
+    }
     const r = ejecutar(() => acciones.terminarSenda(estado, nivelId, resultado));
     $("#senda-pausa").hidden = true;
     if (!r) { mostrarMapa(); return; }
@@ -560,6 +621,7 @@ export const ACCIONES_SENDA = {
         pintarMapaSenda();
     },
     "senda-jugar": (boton) => jugarNivel(boton.dataset.nivel),
+    "senda-escena": (boton) => repetirEscenas(Number(boton.dataset.mundo)),
     "senda-mapa": () => mostrarMapa(),
     "senda-seguir": () => seguir(),
     "senda-rendirse": () => rendirse(),

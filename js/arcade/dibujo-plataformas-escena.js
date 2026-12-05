@@ -61,6 +61,15 @@ export const PALETAS = {
         luzTinta: [139, 92, 246],
         oscuridad: 0.5,
     },
+    6: {   // (v214) El Mar de Abajo: roca negra azulada, algas, la piedra blanca de Velmar y una luz verde azulada
+        cielo: ["#02060a", "#041019", "#071a26", "#0a2533", "#0d3040"],
+        lejos: "#0a2430", medio: "#061a24", cerca: "#030d14", niebla: [40, 120, 140],
+        tierra: ["#1f2c33", "#141e24", "#2e3f47"], borde: ["#5fb39a", "#2f7466", "#1d4a44"],
+        piedra: ["#a9bcbc", "#7c9294", "#536a6e", "#2c3a3f"], ladrillo: ["#5c7a7a", "#425c5d", "#1c2a2c"],
+        tabla: ["#7a6a52", "#5a4c3a", "#352c22"], musgo: ["#5fb39a", "#2f7466"],
+        agua: [30, 110, 140], luzMar: [94, 234, 212],
+        oscuridad: 0.38,
+    },
 };
 
 
@@ -703,7 +712,119 @@ function fondoArchivo(alto, pal) {
     ];
 }
 
-const FONDOS = { 1: fondoAlba, 2: fondoMinas, 3: fondoCumbres, 4: fondoFortaleza, 5: fondoArchivo };
+// (v214) El Mar de Abajo: una cueva enorme con un mar quieto. Del techo bajan rayos de luz por las grietas;
+// lejos, la ciudad hundida de Velmar (cúpulas, torres y ventanas que todavía brillan); más cerca, columnas rotas,
+// un arco, bosques de algas y anémonas que dan luz.
+function fondoMar(alto, pal) {
+    const base = alto;
+    // 1. La pared de la cueva, con estalactitas, y los rayos de luz que entran por el techo.
+    const [cueva, gc] = capa(alto);
+    const [brilloCueva, gbc] = capa(alto);
+    for (let i = 0; i < 70; i++) {
+        circulo(gc, ruido(i, 1, 61) * ANCHO_FONDO, ruido(i, 2, 61) * alto * 0.7, 3 + Math.floor(ruido(i, 3, 61) * 6), ruido(i, 4, 61) < 0.5 ? "#06161f" : "#0b2532");
+    }
+    puntas(gc, "#020a10", 30, 44, 0, 61);
+    for (let k = 0; k < 4; k++) {   // los rayos: franjas inclinadas, más claras arriba
+        const x0 = 40 + k * 128 + Math.floor(ruido(k, 62) * 40);
+        const ancho = 10 + Math.floor(ruido(k, 63) * 12);
+        for (let y = 8; y < base; y++) {
+            const a = 0.16 * (1 - y / base);
+            gbc.fillStyle = `rgba(120, 220, 220, ${a.toFixed(3)})`;
+            gbc.fillRect(Math.round(x0 + y * 0.28), y, ancho, 1);
+        }
+        px(gc, x0 - 2, 0, ancho + 4, 8, "#0d2c38");   // la grieta del techo
+    }
+    // 2. Velmar a lo lejos: cúpulas, torres y ventanas que todavía brillan.
+    const [ciudad, gv] = capa(alto);
+    const [brilloCiudad, gbv] = capa(alto);
+    const color = "#0b2a36";
+    for (let k = 0; k < 7; k++) {
+        const cx = 20 + k * 74 + Math.floor(ruido(k, 64) * 20);
+        const ancho = 26 + Math.floor(ruido(k, 65) * 22);
+        const altoCasa = 34 + Math.floor(ruido(k, 66) * 40);
+        px(gv, cx - ancho / 2, base - altoCasa, ancho, altoCasa, color);
+        if (k % 2 === 0) circulo(gv, cx, base - altoCasa, Math.floor(ancho / 2), color);   // una cúpula
+        else {                                                                         // una torre con su aguja
+            px(gv, cx - 5, base - altoCasa - 30, 10, 30, color);
+            for (let i = 0; i < 12; i++) px(gv, cx - Math.max(0, 5 - Math.floor(i / 2)), base - altoCasa - 30 - i, Math.max(1, 10 - i), 1, color);
+        }
+        for (let v = 0; v < 4; v++) {   // las ventanas en arco: algunas brillan
+            const vx = cx - ancho / 2 + 5 + Math.floor(ruido(k, 70 + v) * (ancho - 10));
+            const vy = base - altoCasa + 8 + Math.floor(ruido(k, 74 + v) * (altoCasa - 18));
+            const viva = ruido(k, 78 + v) < 0.4;
+            px(gv, vx, vy, 3, 5, viva ? "#5eead4" : "#05161e");
+            px(gv, vx + 1, vy - 1, 1, 1, viva ? "#5eead4" : "#05161e");
+            if (viva) { px(gbv, vx, vy, 3, 5, "#5eead4"); gbv.drawImage(halo([94, 234, 212], 10), vx + 1 - 10, vy + 2 - 10); }
+        }
+    }
+    bruma(gv, base - 110, 110, pal.niebla, 0.36);
+    // 3. Ruinas y algas: columnas rotas, un arco caído y bosques de algas altas; anémonas que brillan.
+    const [ruinas, gr] = capa(alto);
+    const [brilloRuinas, gbr] = capa(alto);
+    const yr = (x) => base - 16 + ondas(x, 0.3, [[3, 5, 0], [8, 2, 0.5]]);
+    perfil(gr, pal.medio, base, yr);
+    for (let k = 0; k < 5; k++) {
+        const x = 30 + k * 100 + Math.floor(ruido(k, 81) * 30);
+        const pie = Math.round(yr(x));
+        const altoCol = 40 + Math.floor(ruido(k, 82) * 50);
+        px(gr, x, pie - altoCol, 12, altoCol, "#0c2733");                       // la columna
+        px(gr, x - 3, pie - altoCol, 18, 4, "#0e2e3b");                          // su capitel (roto)
+        for (let i = 0; i < 6; i++) px(gr, x - 3 + Math.floor(ruido(k, 83 + i) * 18), pie - altoCol - 1 - Math.floor(ruido(k, 90 + i) * 3), 2, 2, "#0e2e3b");
+        for (let i = 0; i < altoCol; i += 5) px(gr, x + 3, pie - altoCol + 6 + i, 1, 3, "#0a222c");   // las estrías
+        if (k === 2) {   // un arco entre dos columnas
+            for (let i = 0; i <= 40; i++) {
+                const a = Math.PI * (i / 40);
+                px(gr, Math.round(x + 6 + 30 - Math.cos(a) * 30), Math.round(pie - altoCol - Math.sin(a) * 18), 4, 4, "#0c2733");
+            }
+            px(gr, x + 60, pie - altoCol, 12, altoCol, "#0c2733");
+        }
+    }
+    for (let i = 0; i < 26; i++) {   // las algas: hilos ondulados que suben
+        const x0 = Math.floor(ruido(i, 95) * ANCHO_FONDO);
+        const largo = 30 + Math.floor(ruido(i, 96) * 60);
+        const pie = Math.round(yr(x0));
+        for (let y = 0; y < largo; y++) px(gr, Math.round(x0 + Math.sin(y * 0.18 + i) * 2.5), pie - y, 2, 1, y % 9 < 6 ? "#0d3a38" : "#0b302f");
+    }
+    for (let i = 0; i < 9; i++) {   // anémonas que brillan
+        const x = 14 + i * 57 + Math.floor(ruido(i, 97) * 20);
+        const pie = Math.round(yr(x)) + 1;
+        const tono = i % 3 === 0 ? [244, 114, 182] : [94, 234, 212];
+        const hex = i % 3 === 0 ? "#f472b6" : "#5eead4";
+        for (const g of [gr, gbr]) {
+            px(g, x - 2, pie - 3, 5, 3, "#123a40");
+            for (let k = -2; k <= 2; k++) px(g, x + k, pie - 5 - (Math.abs(k) === 1 ? 1 : 0), 1, 2, hex);
+        }
+        gbr.drawImage(halo(tono, 14), x - 14, pie - 4 - 14);
+    }
+    bruma(gr, base - 60, 60, pal.niebla, 0.22);
+    // 4. Adelante: rocas oscuras con corales y conchas, y algún pez de luz.
+    const [cerca, gk] = capa(alto);
+    const [brilloCerca, gbk] = capa(alto);
+    const yk = (x) => base - 8 + ondas(x, 0.7, [[5, 3, 0], [11, 1.5, 0.2]]);
+    perfil(gk, pal.cerca, base, yk);
+    for (let i = 0; i < 12; i++) {   // corales en abanico
+        const x = Math.floor(ruido(i, 101) * ANCHO_FONDO);
+        const pie = Math.round(yk(x));
+        const ramas = 3 + Math.floor(ruido(i, 102) * 3);
+        for (let r = 0; r < ramas; r++) {
+            const ang = -Math.PI / 2 + (r - (ramas - 1) / 2) * 0.4;
+            linea(gk, x, pie, x + Math.cos(ang) * (8 + r % 2 * 4), pie + Math.sin(ang) * (10 + r % 2 * 4), 1, "#0a1c24");
+        }
+    }
+    for (let i = 0; i < 5; i++) {   // peces de luz: puntitos en fila que se quedan quietos en el agua
+        const x = 30 + i * 100 + Math.floor(ruido(i, 105) * 40);
+        const y = 40 + Math.floor(ruido(i, 106) * (alto - 100));
+        for (let k = 0; k < 4; k++) { px(gbk, x + k * 5, y + (k % 2), 2, 1, "#99f6e4"); px(gk, x + k * 5, y + (k % 2), 2, 1, "#99f6e4"); }
+    }
+    return [
+        { lienzo: cueva, factor: 0.04, brillo: brilloCueva },
+        { lienzo: ciudad, factor: 0.12, brillo: brilloCiudad },
+        { lienzo: ruinas, factor: 0.26, brillo: brilloRuinas },
+        { lienzo: cerca, factor: 0.5, brillo: brilloCerca },
+    ];
+}
+
+const FONDOS = { 1: fondoAlba, 2: fondoMinas, 3: fondoCumbres, 4: fondoFortaleza, 5: fondoArchivo, 6: fondoMar };
 
 export function crearFondos(mundo, alto) {
     const pal = PALETAS[mundo];
@@ -887,6 +1008,34 @@ export function pintarAmbiente(g, mundo, camX, ancho, alto, reloj) {
             g.globalAlpha = (tinta ? 0.3 : 0.2) + 0.25 * Math.sin(reloj * 2.5 + i);
             px(g, fx, fy, 1, 1, tinta ? "#a78bfa" : "#fde7b0");
         }
+    } else if (mundo === 6) {
+        // (v214) «Nieve marina»: motas que bajan muy despacio, meciéndose…
+        for (let i = 0; i < 26; i++) {
+            const cerca = i < 6;
+            const fy = envolver(ruido(i, 3) * alto + reloj * (cerca ? 6 : 3), alto + 4) - 2;
+            const fx = x(i, Math.sin(reloj * 0.3 + i) * 2, cerca ? 0.8 : 0.4) + Math.sin(reloj * 0.9 + i * 1.7) * 4;
+            g.globalAlpha = cerca ? 0.5 : 0.28;
+            px(g, fx, fy, cerca ? 2 : 1, 1, "#cbe9e6");
+        }
+        // …burbujitas que suben haciendo eses…
+        for (let i = 30; i < 40; i++) {
+            const fy = alto - envolver(ruido(i, 3) * alto + reloj * (14 + ruido(i, 4) * 10), alto + 10);
+            const fx = x(i, 0, 0.6) + Math.sin(reloj * 2.5 + i) * 3;
+            g.globalAlpha = 0.45;
+            px(g, fx - 1, fy, 1, 1, "#a5f3fc");
+            px(g, fx + 1, fy, 1, 1, "#a5f3fc");
+            px(g, fx, fy - 1, 1, 1, "#a5f3fc");
+            px(g, fx, fy + 1, 1, 1, "#a5f3fc");
+        }
+        // …y el brillo del agua arriba, que tiembla.
+        for (let i = 50; i < 64; i++) {
+            const fx = x(i, 0, 0.3);
+            const fy = 10 + ruido(i, 3) * 40;
+            const brillo = Math.sin(reloj * (1.5 + ruido(i, 5)) + i * 2);
+            if (brillo < 0.6) continue;
+            g.globalAlpha = (brillo - 0.6) * 0.5;
+            px(g, fx - 3, fy, 7, 1, "#99f6e4");
+        }
     }
     g.globalAlpha = 1;
 }
@@ -936,8 +1085,16 @@ export function crearLuzDePantalla(mundo, ancho, alto) {
         d.addColorStop(1, "rgba(124, 58, 237, 0.1)");
         g.fillStyle = d;
         g.fillRect(0, 0, ancho, alto);
+    } else if (mundo === 6) {
+        // (v214) La luz verde azulada que se filtra desde arriba; abajo, lo hondo se pone azul oscuro.
+        const d = g.createLinearGradient(0, 0, 0, alto);
+        d.addColorStop(0, "rgba(94, 234, 212, 0.12)");
+        d.addColorStop(0.5, "rgba(94, 234, 212, 0)");
+        d.addColorStop(1, "rgba(8, 40, 80, 0.18)");
+        g.fillStyle = d;
+        g.fillRect(0, 0, ancho, alto);
     }
-    const fuerza = mundo === 2 ? 0.6 : mundo === 4 || mundo === 5 ? 0.5 : 0.42;
+    const fuerza = mundo === 2 ? 0.6 : mundo === 4 || mundo === 5 || mundo === 6 ? 0.5 : 0.42;
     const r = Math.hypot(ancho, alto) / 2;
     const v = g.createRadialGradient(ancho / 2, alto * 0.48, r * 0.42, ancho / 2, alto * 0.48, r * 1.05);
     v.addColorStop(0, "rgba(0, 0, 0, 0)");

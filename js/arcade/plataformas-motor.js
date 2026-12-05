@@ -119,7 +119,7 @@ function crearEnemigo(partida, letra, c, f) {
         e.y = f * CELDA + 1;
         e.origen = { x: e.x, y: e.y };
         e.estado = "arriba";
-    } else if (def.conducta === "volador" || def.conducta === "picado") {
+    } else if (def.conducta === "volador" || def.conducta === "picado" || def.conducta === "medusa" || def.conducta === "nadador") {
         e.y = f * CELDA + (CELDA - def.alto) / 2;
         e.origen.y = e.y;
     }
@@ -139,8 +139,8 @@ function crearJefe(partida, c, f) {
         suelo: (f + 1) * CELDA,   // la altura del piso de la arena (donde pisa el jefe al empezar)
     };
     j.inicio = { x: j.x, y: j.y };
-    if (def.flota) {   // el dragón y el Archivista empiezan volando, alto (fila 4)
-        j.y = 4 * CELDA;
+    if (def.flota) {   // el dragón y el Archivista empiezan volando, alto (fila 4); la Bestia, bajo el agua (fila 6)
+        j.y = (especie === "marea" ? 6 : 4) * CELDA;
         j.inicio.y = j.y;
     }
     return j;
@@ -157,7 +157,9 @@ function nacer(partida) {
         poder: partida.ventajas.escudos >= 1 ? "armadura" : "normal",
         inmune: control ? 2 : 0, bendicion: 0, coyote: 0, buffer: 0, saltando: false, sobre: null,
         andar: 0, aterrizaje: 0, lanzando: 0, cambio: 0, abajoAntes: 0,
+        aliento: P.ALIENTO.max, brazada: 0, mojado: false, saleDelAgua: 0,   // (v214) bajo el agua
     };
+    partida.nube = 0;   // (v214) la nube de tinta de la Bestia de las Mareas (segundos que le quedan)
     partida.tiempo = partida.def.tiempo;
     partida.usado = 0;
     partida.fase = "jugando";
@@ -190,6 +192,7 @@ export function paso(partida, entrada, dt = P.PASO) {
     partida.temblor = Math.max(0, partida.temblor - dt);
     partida.destello = Math.max(0, partida.destello - dt);
     partida.fogonazo = Math.max(0, partida.fogonazo - dt);
+    partida.nube = Math.max(0, (partida.nube || 0) - dt);
 
     if (partida.fase === "jugando") {
         partida.tiempo -= dt;
@@ -324,21 +327,50 @@ function moverHeroe(partida, entrada, pulso, dt) {
 
     // Moverse de lado: acelera hacia donde aprietas; si sueltas, frena (sobre hielo, patina).
     const direccion = (entrada.derecha ? 1 : 0) - (entrada.izquierda ? 1 : 0);
+    // (v214) ¿Estás bajo el agua? (el centro del cuerpo) ¿Y los pies? ¿Tienes la cabeza cerca de la superficie?
+    const agua = P.enAgua(n, centroX(h), centroY(h));
+    const piesMojados = P.enAgua(n, centroX(h), h.y + h.alto - 2);
+    const cabezaMojada = P.enAgua(n, centroX(h), h.y + 3);
+    const cercaDeLaSuperficie = piesMojados && !P.enAgua(n, centroX(h), h.y - 6);
+    entrarOSalirDelAgua(partida, agua);
     const hielo = h.enSuelo && h.pisa === "I";
-    const reglas = hielo ? FISICA.hielo : FISICA;
+    const reglas = agua ? FISICA.agua : hielo ? FISICA.hielo : FISICA;
+    const tope = agua ? FISICA.agua.velocidadMax : FISICA.velocidadMax;
     if (direccion) {
         h.mira = direccion;
-        let aceleracion = h.enSuelo ? reglas.aceleracion : FISICA.aceleracionAire;
-        if (h.vx && signo(h.vx) !== direccion) aceleracion = h.enSuelo ? reglas.giro : FISICA.aceleracionAire * 1.6;
-        h.vx = Math.max(-FISICA.velocidadMax, Math.min(FISICA.velocidadMax, h.vx + direccion * aceleracion * dt));
+        let aceleracion = agua ? reglas.aceleracion : h.enSuelo ? reglas.aceleracion : FISICA.aceleracionAire;
+        if (!agua && h.vx && signo(h.vx) !== direccion) aceleracion = h.enSuelo ? reglas.giro : FISICA.aceleracionAire * 1.6;
+        h.vx = Math.max(-tope, Math.min(tope, h.vx + direccion * aceleracion * dt));
     } else {
-        h.vx = acercar(h.vx, 0, (h.enSuelo ? reglas.friccion : FISICA.friccionAire) * dt);
+        h.vx = acercar(h.vx, 0, (agua ? reglas.friccion : h.enSuelo ? reglas.friccion : FISICA.friccionAire) * dt);
     }
+    if (agua && Math.abs(h.vx) > tope) h.vx = acercar(h.vx, signo(h.vx) * tope, 400 * dt);   // al caer al agua corriendo, frena
 
-    // Saltar, con «tiempo de coyote» y «buffer» (ver FISICA).
+    // Saltar, con «tiempo de coyote» y «buffer» (ver FISICA). (v214) En el agua: brazadas, o un salto para salir.
     h.coyote = h.enSuelo ? FISICA.coyote : Math.max(0, h.coyote - dt);
     h.buffer = pulso.saltar ? FISICA.buffer : Math.max(0, h.buffer - dt);
-    if (h.buffer > 0 && h.coyote > 0) {
+    h.brazada = Math.max(0, h.brazada - dt);
+    h.saleDelAgua = Math.max(0, h.saleDelAgua - dt);
+    if (pulso.saltar && cercaDeLaSuperficie) {
+        // Con la cabeza afuera (o casi), saltar te saca del agua de un impulso.
+        h.vy = -FISICA.agua.salida;
+        h.saleDelAgua = 0.3;
+        h.buffer = 0;
+        h.coyote = 0;
+        h.saltando = true;
+        h.enSuelo = false;
+        h.sobre = null;
+        partida.sonidos.push("salto");
+    } else if (agua && pulso.saltar && h.brazada <= 0) {
+        // Una brazada: subes unas 3 celdas (si ya subías, suma un poco).
+        h.vy = Math.max(-FISICA.agua.subidaMax, Math.min(h.vy, 0) * 0.4 - FISICA.agua.brazada);
+        h.brazada = FISICA.agua.pausaBrazada;
+        h.buffer = 0;
+        h.enSuelo = false;
+        h.sobre = null;
+        partida.sonidos.push("brazada");
+        for (const lado of [-1, 1]) particula(partida, { tipo: "burbuja", x: centroX(h) + lado * 4, y: h.y + h.alto - 4, vx: lado * 14, vy: -20, vida: 0.9, gravedad: -40 });
+    } else if (!agua && h.buffer > 0 && h.coyote > 0) {
         h.vy = -(FISICA.salto + Math.abs(h.vx) * FISICA.saltoCorriendo);
         h.buffer = 0;
         h.coyote = 0;
@@ -350,11 +382,26 @@ function moverHeroe(partida, entrada, pulso, dt) {
     }
     // Salto variable: mientras subes con el botón apretado, la gravedad pesa menos.
     if (h.vy >= 0) h.saltando = false;
-    const gravedad = h.saltando && entrada.saltar && h.vy < 0 ? FISICA.gravedadSalto : FISICA.gravedad;
-    h.vy = Math.min(FISICA.caidaMax, h.vy + gravedad * dt);
+    if (agua && h.saleDelAgua <= 0) {
+        // (v214) Bajo el agua te hundes despacio, y lo más rápido que subes tiene un tope.
+        h.saltando = false;
+        h.vy = Math.min(FISICA.agua.caidaMax, h.vy + FISICA.agua.gravedad * dt);
+        if (h.vy > FISICA.agua.caidaMax) h.vy = FISICA.agua.caidaMax;
+        if (h.vy < -FISICA.agua.subidaMax) h.vy = acercar(h.vy, -FISICA.agua.subidaMax, 900 * dt);
+    } else {
+        const gravedad = h.saltando && entrada.saltar && h.vy < 0 ? FISICA.gravedadSalto : FISICA.gravedad;
+        h.vy = Math.min(FISICA.caidaMax, h.vy + gravedad * dt);
+    }
+    respirar(partida, cabezaMojada, dt);
+    if (partida.fase !== "jugando") return;
+    if (agua) moverConElAgua(partida, dt);
 
-    // Bolas de fuego (con la brasa rúnica): máximo 2 a la vez.
-    if (pulso.fuego && h.poder === "fuego" && partida.disparos.length < 2) {
+    // Bolas de fuego (con la brasa rúnica): máximo 2 a la vez. (v214) Bajo el agua, la brasa se apaga en la mano.
+    if (pulso.fuego && h.poder === "fuego" && agua) {
+        h.lanzando = 0.18;
+        vapor(partida, centroX(h) + h.mira * 6, h.y + 10);
+        if (!partida.avisoDelVapor) { partida.avisoDelVapor = true; partida.avisos.push({ texto: "🔥 Bajo el agua el fuego se apaga", tipo: "poder" }); }
+    } else if (pulso.fuego && h.poder === "fuego" && partida.disparos.length < 2) {
         partida.disparos.push({ x: centroX(h) + h.mira * 6 - 3, y: h.y + 8, ancho: 6, alto: 6, vx: h.mira * 210, vy: 40, vida: 1.6 });
         h.lanzando = 0.18;
         partida.sonidos.push("bola");
@@ -410,6 +457,91 @@ function moverHeroe(partida, entrada, pulso, dt) {
 
     // Caer al vacío.
     if (h.y > n.alto * CELDA + 8) morir(partida);
+}
+
+// ===== El agua (v214, Mundo 6) =====
+
+// Al entrar o salir del agua: salpica (y suena) si ibas rápido.
+function entrarOSalirDelAgua(partida, agua) {
+    const h = partida.heroe;
+    if (agua === h.mojado) return;
+    h.mojado = agua;
+    const fuerte = Math.abs(h.vy) > 90;
+    if (agua && h.vy > 60) h.vy *= 0.45;   // el agua frena la caída
+    if (!fuerte) return;
+    // La superficie: la primera fila con agua de esa columna, cerca del héroe.
+    const c = Math.floor(centroX(h) / CELDA);
+    let f = Math.floor(centroY(h) / CELDA);
+    while (f > 0 && P.mojada(partida.nivel, c, f - 1)) f--;
+    if (!P.mojada(partida.nivel, c, f)) f++;
+    const y = f * CELDA;
+    for (let i = 0; i < 6; i++) {
+        const a = -Math.PI / 2 + (i / 5 - 0.5) * 1.8;
+        particula(partida, { tipo: "gota", x: centroX(h), y, vx: Math.cos(a) * 70, vy: Math.sin(a) * 110, vida: 0.6, gravedad: 600 });
+    }
+    partida.sonidos.push("chapuzon");
+}
+
+// El aliento: baja con la cabeza bajo el agua y sube afuera (o en un respiradero). Si se acaba, te ahogas.
+function respirar(partida, cabezaMojada, dt) {
+    const h = partida.heroe;
+    const enBurbujas = respiraderoQueToca(partida, h);
+    if (enBurbujas) {
+        if (h.aliento < P.ALIENTO.max - 0.5) partida.sonidos.push("respira");
+        h.aliento = P.ALIENTO.max;
+        h.vy = acercar(h.vy, -FISICA.agua.subidaMax * 0.8, 1100 * dt);   // las burbujas te suben
+        return;
+    }
+    if (!cabezaMojada) {
+        if (h.aliento < P.ALIENTO.max - 0.5 && h.aliento + P.ALIENTO.recupera * dt >= P.ALIENTO.max - 0.5) partida.sonidos.push("respira");
+        h.aliento = Math.min(P.ALIENTO.max, h.aliento + P.ALIENTO.recupera * dt);
+        return;
+    }
+    const antes = h.aliento;
+    h.aliento -= dt;
+    // Con poco aire, un aviso por segundo (y unas burbujas que se escapan).
+    if (h.aliento <= P.ALIENTO.aviso && Math.ceil(h.aliento) !== Math.ceil(antes)) {
+        partida.sonidos.push("ahogo");
+        particula(partida, { tipo: "burbuja", x: centroX(h), y: h.y + 4, vx: 0, vy: -30, vida: 1, gravedad: -30 });
+    } else if (Math.floor(antes / 0.7) !== Math.floor(h.aliento / 0.7)) {
+        particula(partida, { tipo: "burbuja", x: centroX(h) + h.mira * 3, y: h.y + 5, vx: h.mira * 6, vy: -24, vida: 1.2, gravedad: -20 });
+    }
+    if (h.aliento <= 0) {
+        h.aliento = P.ALIENTO.trasAhogo;
+        partida.avisos.push({ texto: "🫧 ¡Te quedaste sin aire!", tipo: "poder" });
+        h.inmune = 0;
+        danarHeroe(partida);
+    }
+}
+
+// ¿Estás en la columna de burbujas de algún respiradero? (devuelve ese respiradero)
+function respiraderoQueToca(partida, cuerpo) {
+    for (const r of partida.nivel.respiraderos) {
+        const caja = { x: r.c * CELDA + 2, y: r.arriba * CELDA, ancho: CELDA - 4, alto: (r.f + 1 - r.arriba) * CELDA };
+        if (P.seTocan(cuerpo, caja)) return r;
+    }
+    return null;
+}
+
+// Las corrientes te arrastran (como una plataforma que se mueve: el empujón choca con las paredes).
+function moverConElAgua(partida, dt) {
+    const h = partida.heroe;
+    const cx = centroX(h);
+    const cy = centroY(h);
+    for (const k of partida.nivel.corrientes) {
+        if (cx < k.x0 || cx >= k.x1 || cy < k.y0 || cy >= k.y1) continue;
+        const llevado = { x: h.x, y: h.y, ancho: h.ancho, alto: h.alto, vx: k.vx, vy: k.vy };
+        P.moverCuerpo(llevado, partida.nivel, dt);
+        h.x = llevado.x;
+        h.y = llevado.y;
+        return;
+    }
+}
+
+// Una nubecita de vapor (el fuego que se apaga en el agua).
+function vapor(partida, x, y) {
+    for (let i = 0; i < 4; i++) particula(partida, { tipo: "burbuja", x: x + (i - 1.5) * 2, y, vx: (i - 1.5) * 10, vy: -40 - i * 6, vida: 0.7, gravedad: -30 });
+    partida.sonidos.push("vapor");
 }
 
 function pisables(partida) {
@@ -574,7 +706,7 @@ function ambiente(partida, dt) {
     }
     a.cosa -= dt;
     if (a.cosa <= 0) {
-        const cada = { 1: [11, 8, "ulular"], 2: [2.5, 4, "gota"], 3: [7, 6, "ventisca"], 4: [7, 5, "brasa"], 5: [8, 6, "susurro"] }[partida.mundo];
+        const cada = { 1: [11, 8, "ulular"], 2: [2.5, 4, "gota"], 3: [7, 6, "ventisca"], 4: [7, 5, "brasa"], 5: [8, 6, "susurro"], 6: [9, 6, "marea"] }[partida.mundo];
         if (cada) {
             partida.sonidos.push(cada[2]);
             a.cosa = cada[0] + Math.random() * cada[1];
@@ -786,6 +918,54 @@ function moverEnemigo(partida, e, dt) {
             }
             break;
         }
+        case "medusa": {
+            // (v214) La aguaviva late: se encoge y sube de un impulso, y baja flotando despacio. Nunca sale del agua.
+            const ciclo = (e.t + e.espera) % 2.6;
+            e.latido = ciclo < 0.4 ? ciclo / 0.4 : 0;   // para el dibujo (0 = suelta, 1 = encogida)
+            e.vy = ciclo < 0.4 ? -62 : acercar(e.vy, 14, 90 * dt);
+            e.y += e.vy * dt;
+            e.y = Math.max(e.origen.y - 2.5 * CELDA, Math.min(e.origen.y + CELDA, e.y));
+            if (!P.enAgua(n, centroX(e), e.y + 2)) e.y += 30 * dt;
+            e.x = e.origen.x + Math.sin(e.t * 0.6 + e.origen.x) * 5;
+            break;
+        }
+        case "nadador": {
+            // (v214) La sanguijuela patrulla 4 celdas a cada lado ondulando; si te ve delante y cerca, se encoge y se lanza.
+            if (e.estado === "normal") {
+                e.x += e.mira * d.velocidad * dt;
+                if (e.x < e.origen.x - 4 * CELDA) e.mira = 1;
+                if (e.x > e.origen.x + 4 * CELDA) e.mira = -1;
+                e.y = acercar(e.y, e.origen.y + Math.sin(e.t * 2.4 + e.origen.x) * 4, 30 * dt);
+                const dx = centroX(h) - centroX(e);
+                const dy = centroY(h) - centroY(e);
+                e.espera -= dt;
+                if (e.espera <= 0 && Math.abs(dx) < 84 && Math.abs(dy) < 44 && signo(dx) === e.mira && P.enAgua(n, centroX(h), centroY(h))) {
+                    e.estado = "apunta";
+                    e.t = 0;
+                }
+            } else if (e.estado === "apunta") {
+                if (e.t > 0.4) {
+                    const ang = Math.atan2(centroY(h) - centroY(e), centroX(h) - centroX(e));
+                    e.vx = Math.cos(ang) * 125;
+                    e.vy = Math.sin(ang) * 125;
+                    e.mira = signo(e.vx) || e.mira;
+                    e.estado = "embiste";
+                    e.t = 0;
+                    voz(partida, e, "ataque");
+                }
+            } else if (e.estado === "embiste") {
+                const res = P.moverCuerpo(e, n, dt, { tablas: false });
+                if (!P.enAgua(n, centroX(e), centroY(e)) || res.pared || res.suelo || e.t > 0.75) { e.estado = "vuelve"; e.t = 0; }
+            } else {   // vuelve: a su lugar, despacio
+                const dx = e.origen.x - e.x;
+                const dy = e.origen.y - e.y;
+                const largo = Math.hypot(dx, dy);
+                if (Math.abs(dx) > 1) e.mira = signo(dx);
+                if (largo < 2) { e.estado = "normal"; e.t = 0; e.espera = 1.6; }
+                else { e.x += (dx / largo) * 40 * dt; e.y += (dy / largo) * 40 * dt; }
+            }
+            break;
+        }
         case "mazo": {
             e.dx = 0;
             e.dy = 0;
@@ -953,6 +1133,7 @@ function moverDisparos(partida, dt) {
             chispa(partida, b.x + (vxAntes > 0 ? 6 : 0), b.y + 3, "#fb923c");
         }
         if (!enVista(partida, b, 16)) b.vida = 0;
+        if (b.vida > 0 && P.enAgua(n, centroX(b), centroY(b))) { b.vida = 0; vapor(partida, centroX(b), centroY(b)); }   // (v214)
         // Contra los enemigos.
         for (const e of partida.enemigos) {
             if (b.vida <= 0 || !tangible(e) || !P.seTocan(b, cajaDe(e))) continue;
@@ -1020,6 +1201,11 @@ function moverParticulas(partida, dt) {
         p.vy += (p.gravedad || 0) * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
+        if (p.tipo === "burbuja") {   // (v214) las burbujas se mecen y revientan al llegar a la superficie
+            p.x += Math.sin(p.vida * 9 + p.y * 0.1) * 6 * dt;
+            p.vy = Math.max(p.vy, -60);
+            if (!P.enAgua(partida.nivel, p.x, p.y)) p.vida = 0;
+        }
     }
     partida.particulas = partida.particulas.filter((p) => p.vida > 0);
     if (partida.particulas.length > 160) partida.particulas.splice(0, partida.particulas.length - 160);   // un tope, para el iPhone
@@ -1105,6 +1291,7 @@ function revisarChoques(partida, entrada) {
         if (p.aviso > 0 || !P.seTocan(h, { x: p.x + 1, y: p.y + 1, ancho: p.ancho - 2, alto: p.alto - 2 })) continue;
         danarHeroe(partida);
         if (p.tipo === "bola" || p.tipo === "esquirla" || p.tipo === "roca" || p.tipo === "tinta" || p.tipo === "pagina") p.vida = 0;
+        if (partida.fase !== "jugando") return;
     }
 
     // El jefe (el Archivista, mientras se desvanece, no se puede tocar).
@@ -1112,7 +1299,7 @@ function revisarChoques(partida, entrada) {
     if (j && j.activo && !j.vencido && !j.intangible && P.seTocan(h, j)) {
         const desdeArriba = h.vy > 0 && h.abajoAntes <= j.y + 10;
         if (desdeArriba) {
-            h.vy = -(entrada.saltar ? 400 : 340);
+            h.vy = -(entrada.saltar ? 400 : 340) * (P.enAgua(n, centroX(h), centroY(h)) ? FISICA.agua.rebote : 1);
             h.y = j.y - h.alto;
             if (j.vulnerable && j.inmune <= 0) golpearJefe(partida, j);
             else partida.sonidos.push("coraza");
@@ -1184,7 +1371,7 @@ export function escondida(partida, c, f) {
 
 function pisar(partida, e, entrada) {
     const h = partida.heroe;
-    h.vy = -(entrada.saltar ? FISICA.reboteAlto : FISICA.rebote);
+    h.vy = -(entrada.saltar ? FISICA.reboteAlto : FISICA.rebote) * (P.enAgua(partida.nivel, centroX(h), centroY(h)) ? FISICA.agua.rebote : 1);
     h.saltando = entrada.saltar;
     h.y = cajaDe(e).y - h.alto;
     partida.combo += 1;
@@ -1282,7 +1469,7 @@ function golpearJefe(partida, j) {
         j.alfa = 1;
         j.intangible = false;
         // Revienta en ascuas y chispas (el Archivista, en hojas de papel y tinta).
-        const colores = j.especie === "archivista" ? ["#efe3c4", "#a78bfa"] : ["#fde68a", "#fb923c"];
+        const colores = j.especie === "archivista" ? ["#efe3c4", "#a78bfa"] : j.especie === "marea" ? ["#99f6e4", "#38bdf8"] : ["#fde68a", "#fb923c"];
         for (let i = 0; i < 14; i++) {
             const a = (i / 14) * Math.PI * 2;
             particula(partida, { tipo: "chispa", x: centroX(j), y: centroY(j), vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 60, gravedad: 300,
@@ -1313,7 +1500,8 @@ function cambiarEstado(j, estado) {
 }
 
 // (v210) Los estados en los que el jefe ataca: al entrar en uno, ruge.
-const ESTADOS_DE_ATAQUE = new Set(["carga", "lanza", "tajo", "salta", "salto", "pilares", "bolas", "rayos", "picado", "despega", "paginas", "tinta"]);
+const ESTADOS_DE_ATAQUE = new Set(["carga", "lanza", "tajo", "salta", "salto", "pilares", "bolas", "rayos", "picado", "despega", "paginas", "tinta",
+                                    "tentaculos", "embiste", "traga"]);
 
 function moverJefe(partida, j, dt) {
     const h = partida.heroe;
@@ -1326,6 +1514,7 @@ function moverJefe(partida, j, dt) {
     if (j.vencido) {
         // Cae, se apaga y a los 1,6 s se abre la puerta y el Arco de la Llama.
         if (j.especie === "archivista") j.y -= 24 * dt;   // se eleva despacio mientras se deshace en hojas
+        else if (j.especie === "marea") { j.y = Math.min(j.suelo - j.alto * 0.4, j.y + 26 * dt); j.alfa = Math.max(0.25, 1 - j.t / 2.4); }   // se hunde despacio
         else if (j.def.flota) j.y += 60 * dt;
         else gravedadJefe(partida, j, dt);
         if (j.t > 1.6 && !partida.metaAbierta) {
@@ -1369,7 +1558,7 @@ function moverJefe(partida, j, dt) {
         }
         return;
     }
-    ({ caballero, golem, dragon, demonio, archivista })[j.especie](partida, j, h, hacia, dt);
+    ({ caballero, golem, dragon, demonio, archivista, marea })[j.especie](partida, j, h, hacia, dt);
 }
 
 function gravedadJefe(partida, j, dt) {
@@ -1631,6 +1820,124 @@ function archivista(partida, j, h, hacia, dt) {
         j.y -= 110 * dt;
         if (j.y <= j.inicio.y) { j.y = j.inicio.y; cambiarEstado(j, "anda"); }
     }
+}
+
+// --- (v214) La Bestia de las Mareas: acecha bajo el agua, levanta tentáculos del fondo, embiste entre su tinta y traga
+// agua (te arrastra hacia su boca) hasta que se cansa y se hunde: ahí, agotada en el fondo, se le puede pisar la cabeza ---
+function marea(partida, j, h, hacia, dt) {
+    const f = furia(j);
+    j.vulnerable = j.estado === "agotada";
+    j.alfa = 1;
+    const crucero = j.inicio.y + Math.sin(partida.reloj * 1.4) * 6;   // la altura a la que nada (se mece)
+    const x0 = j.arena.x0 + 10;
+    const x1 = j.arena.x1 - j.ancho - 10;
+    const medio = (j.arena.x0 + j.arena.x1) / 2;
+    if (j.estado === "anda") {
+        // Se aleja nadando hacia el lado contrario al tuyo: te mira desde lejos antes de atacar.
+        j.mira = hacia;
+        j.x = acercar(j.x, centroX(h) < medio ? x1 - 24 : x0 + 24, 36 * f * dt);
+        j.y = acercar(j.y, crucero, 40 * dt);
+        if (j.t > 1.7 / f) {
+            j.ciclo += 1;
+            cambiarEstado(j, ["tentaculos", "apunta", "traga"][(j.ciclo - 1) % 3]);
+        }
+    } else if (j.estado === "tentaculos") {
+        // Del fondo salen tentáculos en columnas: primero se levanta arena y burbujas (aviso), después suben.
+        j.y = acercar(j.y, crucero, 40 * dt);
+        if (j.t < dt * 1.5) {
+            const base = Math.floor(centroX(h) / CELDA);
+            for (const desvio of j.vida <= 3 ? [-4, -2, 0, 2, 4] : [-3, 0, 3]) {
+                const x = (base + desvio) * CELDA + 2;
+                if (x < j.arena.x0 + CELDA || x > j.arena.x1 - 14) continue;
+                const alto = 5 * CELDA;
+                partida.proyectiles.push({ tipo: "tentaculo", x, y: j.suelo - alto, ancho: 12, alto, vx: 0, vy: 0, gravedad: 0,
+                                           aviso: 0.9, vida: 2.1, solido: false, fase: desvio });
+            }
+            partida.sonidos.push("burbujas");
+        }
+        if (j.t >= 0.9 && j.t - dt < 0.9) { partida.sonidos.push("tentaculo"); partida.temblor = Math.max(partida.temblor, 0.2); }
+        if (j.t > 2.2) cambiarEstado(j, "anda");
+    } else if (j.estado === "apunta") {
+        // Se pone a tu altura, en su lado, y le brillan los ojos: va a cruzar la arena de una embestida.
+        j.mira = hacia;
+        j.x = acercar(j.x, centroX(j) > medio ? x1 : x0, 90 * dt);
+        const alto = Math.max(j.inicio.y - CELDA, Math.min(j.suelo - j.alto, centroY(h) - j.alto / 2));
+        j.y = acercar(j.y, alto, 60 * dt);
+        if (j.t > 1.0) {
+            j.vx = (centroX(j) > medio ? -1 : 1) * 150 * f;
+            j.mira = signo(j.vx);
+            partida.nube = 3.4;   // suelta su tinta: casi no se ve nada, salvo cerca de ti
+            partida.sonidos.push("tinta");
+            cambiarEstado(j, "embiste");
+        }
+    } else if (j.estado === "embiste") {
+        j.x += j.vx * dt;
+        if ((j.vx < 0 && j.x <= x0) || (j.vx > 0 && j.x >= x1)) {
+            j.x = Math.max(x0, Math.min(x1, j.x));
+            j.vx = 0;
+            partida.temblor = Math.max(partida.temblor, 0.25);
+            partida.sonidos.push("retumbo");
+            cambiarEstado(j, "anda");
+        }
+    } else if (j.estado === "traga") {
+        // Abre la boca y traga agua: te arrastra hacia ella (nada en contra). Se cansa y se hunde.
+        j.mira = hacia;
+        j.y = acercar(j.y, crucero, 40 * dt);
+        if (P.enAgua(partida.nivel, centroX(h), centroY(h)) && j.t > 0.3) {
+            const tira = Math.min(60, 40 + 5 * (j.def.golpes - j.vida));
+            const boca = { x: centroX(j) + j.mira * 14, y: centroY(j) + 4 };
+            const dx = boca.x - centroX(h);
+            const dy = boca.y - centroY(h);
+            const largo = Math.max(1, Math.hypot(dx, dy));
+            const llevado = { x: h.x, y: h.y, ancho: h.ancho, alto: h.alto, vx: (dx / largo) * tira, vy: (dy / largo) * tira * 0.6 };
+            P.moverCuerpo(llevado, partida.nivel, dt);
+            h.x = llevado.x;
+            h.y = llevado.y;
+            if (Math.floor(j.t / 0.07) !== Math.floor((j.t - dt) / 0.07)) {   // el agua que entra: burbujas hacia la boca
+                const a = partida.azar() * Math.PI * 2;
+                const r = 50 + partida.azar() * 40;
+                particula(partida, { tipo: "burbuja", x: boca.x + Math.cos(a) * r, y: boca.y + Math.sin(a) * r * 0.6,
+                                     vx: -Math.cos(a) * 110, vy: -Math.sin(a) * 66, vida: 0.45, gravedad: 0 });
+            }
+        }
+        if (j.t < dt * 1.5) partida.sonidos.push("burbujas");
+        if (j.t > 2.6) cambiarEstado(j, "hunde");
+    } else if (j.estado === "hunde") {
+        // Se hunde A UN LADO de los respiraderos: sobre las burbujas no podrías caerle encima (te suben).
+        j.x = acercar(j.x, lugarSinBurbujas(partida, j, x0, x1), 70 * dt);
+        j.y = acercar(j.y, j.suelo - j.alto, 80 * dt);
+        if (j.y >= j.suelo - j.alto - 0.5) {
+            cambiarEstado(j, "agotada");
+            partida.sonidos.push("retumbo");
+            polvo(partida, centroX(j), j.suelo - 2, 4, 50, 16);
+        }
+    } else if (j.estado === "agotada") {
+        // En el fondo, jadeando (le salen burbujas): ¡ahora! Con menos vida, se recupera antes.
+        if (Math.floor(j.t / 0.5) !== Math.floor((j.t - dt) / 0.5)) {
+            particula(partida, { tipo: "burbuja", x: centroX(j) + j.mira * 10, y: j.y + 8, vx: 0, vy: -30, vida: 1.4, gravedad: -20 });
+        }
+        if (j.t > 2.8 - 0.15 * (j.def.golpes - j.vida)) cambiarEstado(j, "eleva");
+    } else if (j.estado === "eleva") {
+        j.y = acercar(j.y, j.inicio.y, 85 * dt);
+        if (Math.abs(j.y - j.inicio.y) < 1) cambiarEstado(j, "anda");
+    }
+}
+
+// Dónde puede quedar la Bestia sin tapar ningún respiradero (la x más cercana a la suya, entre x0 y x1).
+function lugarSinBurbujas(partida, j, x0, x1) {
+    for (const r of partida.nivel.respiraderos) {
+        const izq = r.c * CELDA - 6;            // las burbujas (con un margen para tus pies)
+        const der = (r.c + 1) * CELDA + 6;
+        if (j.x + j.ancho <= izq || j.x >= der) continue;
+        // Se corre hacia el lado que le queda más cerca… si cabe; si no, hacia el otro.
+        const aLaIzq = izq - j.ancho;
+        const aLaDer = der;
+        const cabeIzq = aLaIzq >= x0;
+        const cabeDer = aLaDer <= x1;
+        if (cabeIzq && (!cabeDer || centroX(j) < (izq + der) / 2)) return aLaIzq;
+        if (cabeDer) return aLaDer;
+    }
+    return j.x;
 }
 
 // --- El Señor de la Fragua: salta hacia ti, lanza abanicos de fuego, levanta pilares de llamas y se cansa ---

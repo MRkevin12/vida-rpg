@@ -4,9 +4,20 @@
 // Al publicar una versión: sube VERSION_APP (igual que VERSION en sw.js) y agrega
 // sus cambios arriba de la lista.
 
-export const VERSION_APP = 213;
+export const VERSION_APP = 214;
 
 export const NOVEDADES = [
+    {
+        version: 214,
+        titulo: "La Senda del Reino: Mundo 6 bajo el agua y cinemáticas",
+        cambios: [
+            "🌊 Mundo nuevo: El Mar de Abajo, un mar bajo la roca con la ciudad hundida de los primeros Vigías. Cuatro niveles: La orilla de Velmar, La ciudad hundida, Las corrientes del abismo y el jefe.",
+            "🏊 Se nada: cada toque de saltar es una brazada y, cerca de la superficie, saltar te saca del agua. Las burbujas sobre tu cabeza son tu aliento: respira afuera, en bolsas de aire o en los respiraderos.",
+            "🌀 Corrientes que te llevan (o te frenan) y el fuego que se apaga bajo el agua. Criaturas nuevas: aguavivas que queman, sanguijuelas que se lanzan y ahogados que caminan por el fondo.",
+            "🐙 Jefe nuevo, la Bestia de las Mareas: tentáculos que salen del fondo, una embestida entre su tinta y un remolino que te arrastra. Cuando se cansa, se hunde: ahí se le pisa la cabeza.",
+            "🎬 Cinemáticas en la Senda: al llegar a cada mundo, antes de cada jefe y al vencerlo, con un final para toda la Senda. Se vuelven a ver con el botón 🎬 de cada mundo.",
+        ],
+    },
     {
         version: 213,
         titulo: "La Senda del Reino: Mundo 5 y una historia que la une",

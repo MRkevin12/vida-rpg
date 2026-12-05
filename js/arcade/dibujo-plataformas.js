@@ -55,6 +55,8 @@ function pintarSuelo(g, x, y, c, f, mundo, pal, lados, prof) {
         pintarMuralla(g, x, y, c, f, pal, lados);
     } else if (mundo === 5) {
         pintarEstante(g, x, y, c, f, pal);
+    } else if (mundo === 6) {
+        pintarRocaMarina(g, x, y, c, f, pal);
     } else {
         px(g, x, y, 16, 16, base);
         for (let i = 0; i < 5; i++) {
@@ -126,6 +128,17 @@ function pintarBordeDeArriba(g, x, y, c, f, mundo, pal, lados) {
         px(g, x, y + 1, 16, 1, "#e6edf7");
         if (lados.izq) px(g, x, y + 4, 1, 2 + Math.floor(ruido(c, f, 61) * 4), medio);
         if (lados.der) px(g, x + 15, y + 4, 1, 2 + Math.floor(ruido(c, f, 62) * 4), medio);
+    } else if (mundo === 6) {
+        // (v214) Una alfombra de algas: arriba claritas y abajo cuelgan hilachas sobre la roca.
+        px(g, x, y, 16, 3, medio);
+        px(g, x, y, 16, 1, luz);
+        for (let i = 0; i < 16; i++) {
+            const largo = Math.floor(ruido(c * 16 + i, f, 9) * 5);
+            if (largo > 1) px(g, x + i, y + 3, 1, largo, i % 3 ? sombra : medio);
+        }
+        for (let i = 0; i < 3; i++) px(g, x + Math.floor(ruido(c, f, 31 + i) * 15), y - 1, 1, 1, luz);
+        if (lados.izq) px(g, x, y + 2, 1, 4, medio);
+        if (lados.der) px(g, x + 15, y + 2, 1, 4, medio);
     } else if (mundo === 5) {
         // (v213) La cornisa del estante: madera oscura con un filo dorado gastado.
         px(g, x, y, 16, 4, "#2a1b12");
@@ -139,6 +152,31 @@ function pintarBordeDeArriba(g, x, y, c, f, mundo, pal, lados) {
         px(g, x, y, 16, 3, medio);
         px(g, x, y, 16, 1, luz);
         for (let i = 3; i < 16; i += 8) px(g, x + i, y + 1, 1, 2, sombra);   // las juntas del remate
+    }
+}
+
+// (v214) El suelo del Mar de Abajo: roca oscura con capas, conchas y percebes pegados.
+function pintarRocaMarina(g, x, y, c, f, pal) {
+    const [base, oscuro, claro] = pal.tierra;
+    px(g, x, y, 16, 16, base);
+    for (let i = 0; i < 4; i++) {   // capas de la roca
+        const sy = y + 2 + Math.floor(ruido(c, f, 160 + i) * 13);
+        px(g, x + Math.floor(ruido(c, f, 164 + i) * 6), sy, 5 + Math.floor(ruido(c, f, 168 + i) * 7), 1, i % 2 ? oscuro : claro);
+    }
+    const r = ruido(c, f, 172);
+    if (r < 0.18) {          // una concha
+        const sx = x + 3 + Math.floor(ruido(c, f, 173) * 9);
+        const sy = y + 4 + Math.floor(ruido(c, f, 174) * 8);
+        px(g, sx, sy + 1, 4, 2, "#cdbfae");
+        px(g, sx + 1, sy, 2, 1, "#e8dccb");
+        px(g, sx + 1, sy + 1, 1, 2, "#9c8f80");
+    } else if (r < 0.34) {   // percebes: puntitos claros con el centro oscuro
+        for (let i = 0; i < 3; i++) {
+            const sx = x + 2 + Math.floor(ruido(c, f, 175 + i) * 11);
+            const sy = y + 3 + Math.floor(ruido(c, f, 178 + i) * 10);
+            px(g, sx, sy, 2, 2, "#5b6e72");
+            px(g, sx, sy, 1, 1, "#8fa3a6");
+        }
     }
 }
 
@@ -233,6 +271,11 @@ function pintarPiedra(g, x, y, c, f, pal, falsa, mundo, lados) {
         px(g, x, y, 16, 3, "#d2dcea");
         px(g, x, y, 16, 1, "#f4f7fc");
         for (let i = 0; i < 16; i++) if (ruido(c * 16 + i, f, 42) < 0.35) px(g, x + i, y + 3, 1, 1, "#d2dcea");
+    } else if (mundo === 6) {   // (v214) la piedra blanca de Velmar, manchada de algas arriba
+        const [claro2, oscuro2] = pal.musgo;
+        px(g, x + 1, y, 14, 2, oscuro2);
+        for (let i = 0; i < 14; i++) if (ruido(c * 16 + i, f, 45) < 0.4) px(g, x + 1 + i, y + 2, 1, 1 + Math.floor(ruido(c, f, i + 3) * 3), oscuro2);
+        px(g, x + 1, y, 14, 1, claro2);
     } else if (mundo === 5 && ruido(c, f, 43) < 0.3) {   // (v213) un hilo de oro grabado en la piedra
         px(g, x + 1, y + 1, 14, 1, "#8a6a36");
         px(g, x + 3 + Math.floor(ruido(c, f, 44) * 8), y + 1, 2, 1, "#c9a35a");
@@ -386,6 +429,40 @@ function adornoDeSuelo(g, x, y, c, f, mundo, pal) {
                 px(g, x + a + Math.sign(b), pie - l, 1, 1, "#2a3048");
             }
         }
+    } else if (mundo === 6) {
+        // (v214) El fondo del mar: estrellas de mar, conchas, corales, un ancla vieja, un ánfora y un farol caído.
+        if (r < 0.1) {           // una estrella de mar
+            px(g, x + 6, pie - 3, 5, 2, "#c2603e");
+            px(g, x + 8, pie - 5, 1, 4, "#c2603e");
+            px(g, x + 5, pie - 1, 1, 1, "#c2603e");
+            px(g, x + 11, pie - 1, 1, 1, "#c2603e");
+            px(g, x + 8, pie - 3, 1, 1, "#e08a5c");
+        } else if (r < 0.2) {    // un coral en abanico
+            for (const [dx, l] of [[0, 6], [-2, 4], [2, 5], [-3, 2], [3, 3]]) px(g, x + 8 + dx, pie - l, 1, l, dx % 2 ? "#b4536a" : "#d97790");
+            px(g, x + 6, pie - 1, 5, 1, "#7a3446");
+        } else if (r < 0.27) {   // una concha abierta
+            px(g, x + 5, pie - 2, 6, 2, "#cdbfae");
+            px(g, x + 6, pie - 3, 4, 1, "#e8dccb");
+            px(g, x + 7, pie - 2, 1, 2, "#9c8f80");
+            px(g, x + 9, pie - 2, 1, 2, "#9c8f80");
+        } else if (r < 0.31) {   // un ancla vieja, medio enterrada
+            px(g, x + 7, pie - 11, 2, 10, "#4a5558");
+            px(g, x + 5, pie - 11, 6, 1, "#4a5558");
+            px(g, x + 4, pie - 3, 8, 2, "#4a5558");
+            px(g, x + 3, pie - 5, 1, 2, "#4a5558");
+            px(g, x + 12, pie - 5, 1, 2, "#4a5558");
+            px(g, x + 7, pie - 13, 2, 2, "#2f383a");
+            px(g, x + 8, pie - 9, 1, 3, "#6b7b7e");
+        } else if (r < 0.36) {   // un ánfora tumbada
+            px(g, x + 3, pie - 5, 9, 5, "#7a4e34");
+            px(g, x + 12, pie - 4, 2, 3, "#7a4e34");
+            px(g, x + 3, pie - 5, 9, 1, "#9a6a4a");
+            px(g, x + 5, pie - 3, 5, 1, "#5a3826");
+        } else if (r < 0.39) {   // un farol de los Vigías, caído (todavía brilla un poco)
+            px(g, x + 5, pie - 5, 6, 5, "#3a4448");
+            px(g, x + 6, pie - 4, 4, 3, "#7dd3c8");
+            px(g, x + 7, pie - 3, 2, 1, "#ccfbf1");
+        }
     } else if (mundo === 5) {
         // (v213) Lo que quedó tirado en el Archivo: pilas de libros, un libro abierto, un rollo, un tintero y cabos de vela.
         const libros = pal.libros;
@@ -479,6 +556,12 @@ function adornoColgante(g, x, y, c, f, mundo, pal) {
             px(g, rx, y + k, 2, 2, "#4a4448");
             px(g, rx + (k % 6 ? 1 : 0), y + k + 2, 1, 1, "#2a2528");
         }
+    } else if (mundo === 6 && r < 0.4) {   // (v214) algas que cuelgan del techo y gotas de agua
+        for (let i = 0; i < 2; i++) {
+            const rx = x + 2 + Math.floor(ruido(c, f, 90 + i) * 12);
+            const largo = 3 + Math.floor(ruido(c, f, 93 + i) * 8);
+            for (let k = 0; k < largo; k++) px(g, rx + (Math.floor(k / 3) % 2), y + k, 1, 1, k % 4 === 3 ? pal.borde[0] : pal.borde[2]);
+        }
     } else if (mundo === 5) {
         if (r < 0.18) {          // (v213) una telaraña en la esquina del estante
             const lado = ruido(c, f, 89) < 0.5;
@@ -515,6 +598,8 @@ function adornosVivos(n, mundo, oculta) {
                 }
             } else if (mundo === 2 && (letra === "#" || letra === "=") && ruido(c, f - 1, 77) < 0.22) {
                 porColumna[c].push({ tipo: "cristal", x: x + 6, y: y - 8, fase: ruido(c, f, 7) * 9 });
+            } else if (mundo === 6 && (letra === "#" || letra === "=") && ruido(c, f, 153) < 0.34) {
+                porColumna[c].push({ tipo: "alga", x: x + 3 + Math.floor(ruido(c, f, 154) * 10), y, alto: 6 + Math.floor(ruido(c, f, 155) * 9), fase: ruido(c, f, 156) * 9 });
             } else if (mundo === 3 && (letra === "#" || letra === "=" || letra === "I") && ruido(c, f, 150) < 0.5) {
                 porColumna[c].push({ tipo: "escarcha", x: x + Math.floor(ruido(c, f, 151) * 15), y: y + 1, fase: ruido(c, f, 152) * 9 });
             }
@@ -694,6 +779,22 @@ function pintarLava(g, x, y, c, reloj, pal, superficie) {
 }
 
 function pintarAntorcha(g, x, y, reloj, mundo) {
+    if (mundo === 6) {   // (v214) un farol de los primeros Vigías: luz fría que no se apaga ni bajo el agua
+        px(g, x + 7, y + 8, 2, 8, "#3a4448");
+        px(g, x + 7, y + 8, 1, 8, "#56656a");
+        px(g, x + 4, y + 1, 8, 1, "#56656a");
+        px(g, x + 4, y + 9, 8, 1, "#3a4448");
+        px(g, x + 4, y + 1, 1, 9, "#3a4448");
+        px(g, x + 11, y + 1, 1, 9, "#3a4448");
+        px(g, x + 6, y - 1, 4, 2, "#3a4448");
+        const late = 0.75 + 0.25 * Math.sin(reloj * 2.2 + x * 0.05);
+        px(g, x + 5, y + 2, 6, 7, "#0f3a3a");
+        g.globalAlpha = late;
+        px(g, x + 6, y + 3, 4, 5, "#5eead4");
+        px(g, x + 7, y + 4, 2, 3, "#ccfbf1");
+        g.globalAlpha = 1;
+        return;
+    }
     if (mundo === 5) {   // (v213) en el Archivo: un candelabro de bronce con tres velas
         px(g, x + 5, y + 15, 6, 1, "#5a4424");
         px(g, x + 7, y + 7, 2, 8, "#8a6a36");
@@ -884,6 +985,26 @@ function pintarPlataforma(g, x, y, ancho, mundo, tiembla, semilla = 0) {
             px(g, x, y + 6, ancho, 1, "#8a7a5a");
             px(g, x + 2, y + 8, ancho - 4, 1, "rgba(0,0,0,.35)");
         }
+        return;
+    }
+    if (mundo === 6) {
+        const dx = tiembla ? (Math.random() < 0.5 ? -1 : 1) : 0;
+        if (tiembla === undefined) {
+            // (v214) Una balsa de tablas viejas atadas con cuerda, con algas colgando.
+            const [luz, cara, sombra] = pal.tabla;
+            px(g, x, y, ancho, 7, sombra);
+            for (let i = 0; i < ancho; i += 8) { px(g, x + i, y, 7, 6, cara); px(g, x + i, y, 7, 1, luz); }
+            for (const cx of [6, ancho - 8]) px(g, x + cx, y + 1, 2, 5, "#a8946a");   // las cuerdas
+            for (let i = 3; i < ancho; i += 7) px(g, x + i, y + 7, 1, 2 + (i % 3), pal.borde[2]);
+        } else {
+            // Una repisa de coral blanco: se quiebra si te quedas encima.
+            px(g, x + dx, y, ancho, 7, "#8c7f78");
+            px(g, x + dx, y, ancho, 5, "#d8cfc4");
+            px(g, x + dx, y, ancho, 1, "#f4eee6");
+            for (let i = 2; i < ancho; i += 4) px(g, x + dx + i, y + 2, 1, 1, "#a89a90");
+            if (tiembla) { px(g, x + dx + 6, y + 2, 1, 3, "#5a504a"); px(g, x + dx + ancho - 8, y + 1, 1, 4, "#5a504a"); }
+        }
+        px(g, x + 2, y + 9, ancho - 4, 1, "rgba(0,0,0,.3)");
         return;
     }
     const [luz, cara, sombra] = mundo === 3 ? pal.tabla : pal.piedra;
@@ -1118,6 +1239,9 @@ export function crearPintor(partida, imagenes = {}) {
         pintarLuces(g, camX, camY, reloj, c0, c1);
         g.restore();
 
+        // (v214) La nube de tinta de la Bestia de las Mareas: todo negro, salvo un poco alrededor de tu héroe.
+        if (partida.nube > 0) pintarNube(g, camX, camY, ancho, alto, reloj);
+
         // 4. El ambiente, los destellos de la pantalla, la viñeta y el iris.
         pintarAmbiente(g, mundo, camX, ancho, alto, reloj);
         if (partida.destello > 0) {   // un golpe: la pantalla se tiñe de rojo un instante
@@ -1147,6 +1271,7 @@ export function crearPintor(partida, imagenes = {}) {
 
         // Los adornos que se mueven (pasto, destellos).
         pintarAdornosVivos(g, camX, camY, reloj, c0, c1);
+        if (n.respiraderos.length) pintarRespiraderos(g, camX, camY, reloj, c0, c1);
 
         // Las celdas animadas que se ven.
         const golpe = new Map(partida.golpeados.map((b) => [`${b.c},${b.f}`, b]));
@@ -1227,8 +1352,12 @@ export function crearPintor(partida, imagenes = {}) {
         // Tu héroe (con su sombra en el suelo y, con la bendición, una estela).
         pintarHeroe(g, camX, camY, reloj);
 
-        // Partículas y números que suben.
+        // Partículas y números que suben. (v214) El agua va encima de todo lo que está sumergido; el aliento, encima del agua.
         for (const p of partida.particulas) pintarParticula(g, p, camX, camY, reloj);
+        if (n.aguas.length) {
+            pintarAgua(g, camX, camY, ancho, alto, reloj);
+            pintarAliento(g, camX, camY, reloj);
+        }
         for (const t of partida.textos) {
             const edad = (t.max || 0.9) - t.vida;
             if (t.vida < 0.2 && Math.floor(reloj * 20) % 2) continue;   // al final, parpadea antes de irse
@@ -1261,6 +1390,15 @@ export function crearPintor(partida, imagenes = {}) {
                     if (Math.sin(reloj * 1.3 + a.fase) > 0.95) { px(g, x - 1, y, 3, 1, "#ffffff"); px(g, x, y - 1, 1, 3, "#ffffff"); }
                 } else if (a.tipo === "escarcha") {
                     if (Math.sin(reloj * 1.7 + a.fase) > 0.93) px(g, x, y, 1, 1, "#ffffff");
+                } else if (a.tipo === "alga") {
+                    // (v214) Un alga alta que se mece con el agua (más arriba, más se mueve); si pasas, se aparta.
+                    let empuje = 0;
+                    if (Math.abs(a.x - centro) < 8 && pies > a.y - a.alto - 4 && pies < a.y + 4) empuje = a.x < centro ? -2 : 2;
+                    for (let k = 0; k < a.alto; k++) {
+                        const t = k / a.alto;
+                        const dx = Math.round(Math.sin(reloj * 1.8 + a.fase + k * 0.25) * 2 * t + empuje * t);
+                        px(g, x + dx, y - k - 1, k < a.alto - 2 ? 2 : 1, 1, k % 5 === 4 ? luz : k < a.alto * 0.4 ? oscuro : medio);
+                    }
                 }
             }
         }
@@ -1402,6 +1540,17 @@ export function crearPintor(partida, imagenes = {}) {
             g.clip();
         }
         if (e.conducta === "volador") alto = Math.round(lado * (Math.sin(reloj * 14 + e.x) > 0 ? 1 : 0.82));   // aleteo
+        if (e.conducta === "medusa" && e.vivo) {   // (v214) la aguaviva se encoge al latir (y se estira al soltarse)
+            const l = e.latido || 0;
+            alto = Math.round(lado * (1 - 0.2 * l));
+            ancho = Math.round(lado * (1 + 0.12 * l));
+            x -= (ancho - lado) / 2;
+            y = e.y + e.alto - alto + Math.round(l * 2);
+        }
+        if (e.conducta === "nadador" && e.vivo) {  // (v214) la sanguijuela ondula; antes de lanzarse, se encoge y tiembla
+            if (e.estado === "apunta") { ancho = Math.round(lado * 0.8); x += (lado - ancho) / 2 + (Math.floor(reloj * 30) % 2 ? 1 : -1); }
+            else y += Math.round(Math.sin(reloj * 8 + e.origen.x) * 1);
+        }
         if (e.conducta === "caparazon" && e.estado !== "normal") {   // escondido en su caparazón
             alto = Math.round(lado * 0.62);
             y = e.y + e.alto - alto;
@@ -1453,7 +1602,7 @@ export function crearPintor(partida, imagenes = {}) {
         const alfa = j.alfa ?? 1;   // (v213) el Archivista se desvanece y reaparece
         g.globalAlpha *= alfa;
         const temblando = j.vencido ? Math.round(Math.sin(reloj * 60) * 2) : 0;   // al caer vencido, tiembla
-        if (jefeImagen && (alfa < 1 || (j.vencido && j.especie === "archivista"))) {
+        if (jefeImagen && (alfa < 1 || (j.vencido && (j.especie === "archivista" || j.especie === "marea")))) {
             // Mientras se desvanece (o se deshace, vencido), su dibujo se corta en franjas que ondulan, como tinta en el agua.
             const fuerza = j.vencido ? Math.min(1, j.t / 1.2) : 1 - alfa;
             for (let k = 0; k < lado; k += 3) {
@@ -1464,9 +1613,23 @@ export function crearPintor(partida, imagenes = {}) {
         } else if (jefeImagen) g.drawImage(jefeImagen, temblando, y, lado, lado);
         else px(g, temblando, y, lado, lado, "#9f1239");
         // Antes de embestir (o al herirlo) destella en blanco.
-        const destella = (j.estado === "aviso" && Math.floor(reloj * 12) % 2) || (j.inmune > 0.8) || (j.vencido && Math.floor(reloj * 10) % 2);
+        const destella = ((j.estado === "aviso" || (j.estado === "apunta" && j.t > 0.5)) && Math.floor(reloj * 12) % 2) || (j.inmune > 0.8) || (j.vencido && Math.floor(reloj * 10) % 2);
         if (destella && jefeBlanco) { g.globalAlpha = 0.7; g.drawImage(jefeBlanco, temblando, y, lado, lado); }
         g.restore();
+        if (j.especie === "marea" && j.estado === "traga" && !j.vencido) {
+            // (v214) La Bestia traga agua: aros que se cierran hacia su boca.
+            const bx = Math.round(j.x + j.ancho / 2 + j.mira * 14 - camX);
+            const by = Math.round(j.y + j.alto / 2 + 4 - camY);
+            for (let k = 0; k < 3; k++) {
+                const r = 6 + ((1 - ((reloj * 1.6 + k / 3) % 1)) * 40);
+                g.globalAlpha = 0.35 * (1 - r / 46);
+                for (let i = 0; i < 16; i++) {
+                    const a = (i / 16) * Math.PI * 2 + reloj;
+                    px(g, Math.round(bx + Math.cos(a) * r), Math.round(by + Math.sin(a) * r * 0.7), 2, 1, "#a5f3fc");
+                }
+            }
+            g.globalAlpha = 1;
+        }
         if (j.vulnerable && !j.vencido) {
             // Aturdido o cansado: estrellitas que giran sobre su cabeza (¡ahora puedes pisarlo!).
             for (let i = 0; i < 3; i++) {
@@ -1543,6 +1706,43 @@ export function crearPintor(partida, imagenes = {}) {
                 px(g, px0 + 1, y + 2, ancho - 2, 1, "#6d28d9");   // la tinta de los renglones, que todavía brilla
                 px(g, px0 + 1, y + 4, ancho - 3, 1, "#6d28d9");
             }
+        } else if (p.tipo === "tentaculo") {
+            const pie = y + p.alto;
+            if (p.aviso > 0) {
+                // (v214) El aviso: el fondo se levanta (arena y burbujas) donde va a salir.
+                const crece = 1 - p.aviso / 0.9;
+                g.globalAlpha = 0.5 + crece * 0.4;
+                for (let i = 0; i < 5; i++) {
+                    const ax = x + 6 + Math.round((ruido(i, Math.floor(reloj * 10)) - 0.5) * (6 + crece * 8));
+                    px(g, ax, pie - 1 - Math.floor(ruido(i, 3) * crece * 5), 2, 1, "#7a9a96");
+                }
+                for (let i = 0; i < 3; i++) {
+                    const sube = ((reloj * 1.8 + i / 3) % 1) * (10 + crece * 20);
+                    const bx = x + 4 + i * 3;
+                    px(g, bx - 1, pie - 3 - sube, 1, 1, "#a5f3fc"); px(g, bx + 1, pie - 3 - sube, 1, 1, "#a5f3fc");
+                    px(g, bx, pie - 4 - sube, 1, 1, "#a5f3fc"); px(g, bx, pie - 2 - sube, 1, 1, "#a5f3fc");
+                }
+                g.globalAlpha = 1;
+            } else {
+                // El tentáculo: sube del fondo de golpe, se mece y al final se esconde. Ventosas claras de un lado.
+                const sube = Math.min(1, (1.2 - p.vida) / 0.14);
+                const baja = Math.min(1, p.vida / 0.25);
+                const largo = Math.round(p.alto * Math.max(0.15, Math.min(sube, baja)));
+                for (let k = 0; k < largo; k++) {
+                    const t = k / p.alto;
+                    const w = Math.max(3, Math.round(10 - t * 7));
+                    const dx = Math.round(Math.sin(reloj * 5 + (p.fase || 0) + k * 0.12) * 3 * t);
+                    const cx = x + 6 + dx;
+                    px(g, cx - Math.floor(w / 2), pie - k - 1, w, 1, "#2e4a5c");
+                    px(g, cx - Math.floor(w / 2), pie - k - 1, 1, 1, "#47697d");
+                    if (k % 5 === 2 && w > 4) px(g, cx + Math.floor(w / 2) - 2, pie - k - 1, 2, 2, "#d7b3c4");
+                }
+                if (largo >= p.alto - 2) {   // la punta, enroscada
+                    const tx = x + 6 + Math.round(Math.sin(reloj * 5 + (p.fase || 0) + p.alto * 0.12) * 3);
+                    px(g, tx - 3, pie - largo - 2, 4, 2, "#2e4a5c");
+                    px(g, tx - 4, pie - largo, 2, 2, "#2e4a5c");
+                }
+            }
         } else if (p.tipo === "chorro") {
             if (p.aviso > 0) {
                 // El aviso: una gota que se hincha en el techo y una mancha de tinta que crece en el piso.
@@ -1595,7 +1795,7 @@ export function crearPintor(partida, imagenes = {}) {
             // Una nubecita que se agranda y se desvanece (de nieve en las cumbres, de ceniza en la fortaleza).
             const lado = 2 + Math.round((1 - resto) * 3);
             g.globalAlpha = 0.65 * resto;
-            px(g, x - Math.floor(lado / 2), y - Math.floor(lado / 2), lado, lado, ({ 2: "#8c93b0", 3: "#eef3fb", 4: "#8b7d7b", 5: "#9a8cb0" })[mundo] || "#c9b89c");
+            px(g, x - Math.floor(lado / 2), y - Math.floor(lado / 2), lado, lado, ({ 2: "#8c93b0", 3: "#eef3fb", 4: "#8b7d7b", 5: "#9a8cb0", 6: "#7a9a96" })[mundo] || "#c9b89c");
             g.globalAlpha = 1;
         } else if (p.tipo === "estrella") {
             // El golpe: una estrella de cuatro puntas que se abre y se apaga en un instante.
@@ -1614,6 +1814,14 @@ export function crearPintor(partida, imagenes = {}) {
                 px(g, Math.round(x + Math.cos(a) * r), Math.round(y + Math.sin(a) * r), 1, 1, p.color || "#fde68a");
             }
             g.globalAlpha = 1;
+        } else if (p.tipo === "burbuja") {   // (v214) una burbujita (un aro de 3 × 3 con un brillo)
+            g.globalAlpha = Math.min(0.85, resto * 1.4);
+            px(g, x - 1, y, 1, 1, "#a5f3fc"); px(g, x + 1, y, 1, 1, "#a5f3fc");
+            px(g, x, y - 1, 1, 1, "#ecfeff"); px(g, x, y + 1, 1, 1, "#a5f3fc");
+            g.globalAlpha = 1;
+        } else if (p.tipo === "gota") {     // (v214) una gota que salta al chapotear
+            px(g, x, y, 1, 2, "#a5f3fc");
+            px(g, x, y, 1, 1, "#ecfeff");
         } else if (p.tipo === "brillo") {
             const color = p.color || "#fde68a";
             px(g, x - 1, y, 3, 1, color);
@@ -1625,6 +1833,145 @@ export function crearPintor(partida, imagenes = {}) {
     }
 
     // La oscuridad de las cuevas y la fortaleza, con luz alrededor del héroe, antorchas, lava y fuego.
+    // ===== El agua (v214, Mundo 6) =====
+
+    // El agua: un velo azul verdoso (más oscuro abajo), la superficie que ondula y brilla, reflejos que tiemblan
+    // cerca de la superficie y las corrientes (rayitas que corren hacia donde empujan).
+    const colorAgua = pal.agua || [30, 110, 140];
+    function pintarAgua(g, camX, camY, ancho, alto, reloj) {
+        for (const z of n.aguas) {
+            const x0 = Math.max(0, z.c0 * CELDA - camX);
+            const x1 = Math.min(ancho, (z.c1 + 1) * CELDA - camX);
+            if (x1 <= x0) continue;
+            const y0 = z.f * CELDA - camY;
+            const d = g.createLinearGradient(0, y0, 0, alto);
+            d.addColorStop(0, `rgba(${colorAgua.join(",")}, 0.26)`);
+            d.addColorStop(1, "rgba(4, 22, 34, 0.42)");
+            g.fillStyle = d;
+            g.fillRect(x0, y0, x1 - x0, alto - y0);
+            // Reflejos que tiemblan bajo la superficie (dibujos fijos que se encienden y apagan).
+            for (let i = Math.floor((x0 + camX) / 12); i * 12 < x1 + camX; i++) {
+                const brillo = Math.sin(reloj * 1.6 + ruido(i, 3) * 9);
+                if (brillo < 0.4) continue;
+                g.globalAlpha = (brillo - 0.4) * 0.22;
+                const rx = i * 12 - camX + Math.floor(ruido(i, 4) * 6);
+                const ry = y0 + 4 + Math.floor(ruido(i, 5) * 22);
+                if (rx >= x0 && rx + 6 <= x1) px(g, rx, ry, 5 + Math.floor(ruido(i, 6) * 4), 1, "#ccfbf1");
+            }
+            g.globalAlpha = 1;
+            // La superficie: una línea que ondula, clara arriba y con una sombra debajo.
+            for (let x = x0; x < x1; x++) {
+                const ola = Math.round(Math.sin((x + camX) * 0.16 + reloj * 2.2) * 0.8 + Math.sin((x + camX) * 0.05 - reloj * 1.1) * 0.6);
+                g.fillStyle = "rgba(190, 245, 240, 0.55)";
+                g.fillRect(x, y0 + ola - 1, 1, 1);
+                g.fillStyle = "rgba(120, 220, 220, 0.22)";
+                g.fillRect(x, y0 + ola, 1, 2);
+            }
+        }
+        // Las corrientes.
+        for (const k of n.corrientes) {
+            const x0 = k.x0 - camX;
+            const x1 = k.x1 - camX;
+            if (x1 < 0 || x0 > ancho) continue;
+            const ancho2 = k.x1 - k.x0;
+            const alto2 = k.y1 - k.y0;
+            const fuerza = Math.hypot(k.vx, k.vy);
+            const cuantas = Math.round((ancho2 * alto2) / 900);
+            g.fillStyle = "#ccfbf1";
+            for (let i = 0; i < cuantas; i++) {
+                const vida = (reloj * (0.4 + fuerza / 200) + ruido(i, 7, k.c0)) % 1;
+                const lx = k.x0 + ((ruido(i, 8, k.c0) * ancho2 + reloj * k.vx * 1.4) % ancho2 + ancho2) % ancho2 - camX;
+                const ly = k.y0 + ((ruido(i, 9, k.c0) * alto2 + reloj * k.vy * 1.4) % alto2 + alto2) % alto2 - camY;
+                if (lx < -8 || lx > ancho + 8) continue;
+                g.globalAlpha = Math.sin(vida * Math.PI) * 0.35;
+                const largo = Math.round(3 + fuerza / 25);
+                if (Math.abs(k.vx) >= Math.abs(k.vy)) g.fillRect(Math.round(lx), Math.round(ly), largo, 1);
+                else g.fillRect(Math.round(lx), Math.round(ly), 1, largo);
+            }
+            g.globalAlpha = 1;
+        }
+    }
+
+    // Los respiraderos: una boca de piedra en el piso y la columna de burbujas que sube hasta arriba.
+    function pintarRespiraderos(g, camX, camY, reloj, c0, c1) {
+        for (const r of n.respiraderos) {
+            if (r.c < c0 || r.c > c1 || oculta(r.c, r.f)) continue;
+            const x = r.c * CELDA - camX;
+            const pie = (r.f + 1) * CELDA - camY;
+            px(g, x + 2, pie - 4, 12, 4, "#3a4448");
+            px(g, x + 3, pie - 5, 10, 1, "#56656a");
+            px(g, x + 5, pie - 3, 6, 2, "#071418");
+            const arriba = r.arriba * CELDA - camY;
+            const largo = pie - 4 - arriba;
+            for (let i = 0; i < 7; i++) {
+                const t = (reloj * (0.55 + ruido(i, 2, r.c) * 0.3) + i / 7) % 1;
+                const by = pie - 5 - t * largo;
+                const bx = x + 8 + Math.round(Math.sin(reloj * 4 + i * 2) * 2 + (ruido(i, 3, r.c) - 0.5) * 6);
+                const grande = i % 3 === 0;
+                g.globalAlpha = 0.75;
+                if (grande) {
+                    px(g, bx - 1, by - 2, 3, 1, "#a5f3fc"); px(g, bx - 1, by + 2, 3, 1, "#a5f3fc");
+                    px(g, bx - 2, by - 1, 1, 3, "#a5f3fc"); px(g, bx + 2, by - 1, 1, 3, "#a5f3fc");
+                    px(g, bx - 1, by - 1, 1, 1, "#ecfeff");
+                } else {
+                    px(g, bx - 1, by, 1, 1, "#a5f3fc"); px(g, bx + 1, by, 1, 1, "#a5f3fc");
+                    px(g, bx, by - 1, 1, 1, "#a5f3fc"); px(g, bx, by + 1, 1, 1, "#a5f3fc");
+                }
+            }
+            g.globalAlpha = 1;
+        }
+    }
+
+    // El aliento: burbujas sobre la cabeza (cada una, 2 segundos). Solo se ven si te falta aire.
+    function pintarAliento(g, camX, camY, reloj) {
+        const h = partida.heroe;
+        if (partida.fase !== "jugando" || h.aliento >= P.ALIENTO.max - 0.05) return;
+        const cuantas = 5;
+        const cada = P.ALIENTO.max / cuantas;
+        const poco = h.aliento <= P.ALIENTO.aviso;
+        if (poco && Math.floor(reloj * 6) % 2) return;   // con poco aire, parpadea
+        const cx = Math.round(h.x + h.ancho / 2 - camX);
+        const y = Math.round(h.y - 9 - camY);
+        for (let i = 0; i < cuantas; i++) {
+            const lleno = Math.max(0, Math.min(1, (h.aliento - i * cada) / cada));
+            if (lleno <= 0) continue;
+            const bx = cx - 12 + i * 6;
+            const color = poco ? "#fca5a5" : "#a5f3fc";
+            if (lleno > 0.5) {
+                px(g, bx, y - 2, 3, 1, color); px(g, bx, y + 2, 3, 1, color);
+                px(g, bx - 1, y - 1, 1, 3, color); px(g, bx + 3, y - 1, 1, 3, color);
+                px(g, bx, y - 1, 1, 1, "#ffffff");
+            } else {
+                px(g, bx, y, 2, 2, color);
+            }
+        }
+    }
+
+    // La nube de tinta: aparece y se va de a poco; solo se ve cerca de tu héroe.
+    const nubeLienzo = lienzo(8, 8);
+    function pintarNube(g, camX, camY, ancho, alto, reloj) {
+        if (nubeLienzo.width !== ancho || nubeLienzo.height !== alto) { nubeLienzo.width = ancho; nubeLienzo.height = alto; }
+        const s = nubeLienzo.getContext("2d");
+        s.globalCompositeOperation = "source-over";
+        s.clearRect(0, 0, ancho, alto);
+        s.fillStyle = "#02060c";
+        s.fillRect(0, 0, ancho, alto);
+        for (let i = 0; i < 18; i++) {   // manchas de tinta que se mueven
+            const bx = (ruido(i, 1) * ancho + reloj * (6 + ruido(i, 2) * 8)) % (ancho + 40) - 20;
+            const by = ruido(i, 3) * alto + Math.sin(reloj + i) * 6;
+            circulo(s, bx, by, 8 + Math.floor(ruido(i, 4) * 10), i % 2 ? "#0b0f22" : "#120a24");
+        }
+        s.globalCompositeOperation = "destination-out";
+        const h = partida.heroe;
+        const radio = 52;
+        s.drawImage(selloDeLuz(), h.x + h.ancho / 2 - camX - radio, h.y + 10 - camY - radio, radio * 2, radio * 2);
+        s.globalCompositeOperation = "source-over";
+        const fuerza = Math.min(1, partida.nube / 0.6, (3.4 - partida.nube) / 0.35);
+        g.globalAlpha = Math.max(0, fuerza) * 0.9;
+        g.drawImage(nubeLienzo, 0, 0);
+        g.globalAlpha = 1;
+    }
+
     function prepararOscuridad(camX, camY, ancho, alto, c0, c1) {
         const s = sombra.getContext("2d");
         const sello = selloDeLuz();
@@ -1660,6 +2007,8 @@ export function crearPintor(partida, imagenes = {}) {
         }
         for (const k of partida.cadenas) luz(k.cx - camX, k.cy - camY, 64, 0.7);
         for (const e of partida.enemigos) if (e.vivo && e.activo && e.def.id === "ascua") luz(e.x + 5 - camX, e.y + 5 - camY, 30, 0.9);
+        for (const e of partida.enemigos) if (e.vivo && e.def.id === "aguaviva") luz(e.x + 6 - camX, e.y + 6 - camY, 26, 0.7);   // (v214)
+        for (const r of n.respiraderos) if (r.c >= c0 && r.c <= c1) luz(r.c * CELDA + 8 - camX, (r.f + 1) * CELDA - 6 - camY, 30, 0.7);
         if (n.meta) luz(n.meta.c * CELDA + 8 - camX, (n.meta.f - 1) * CELDA - camY, partida.metaAbierta ? 60 : 30);
         for (const k of partida.controles) if (k.activo) luz(k.c * CELDA + 8 - camX, (k.f - 1) * CELDA - camY, 40, 0.8);
         const j = partida.jefe;
@@ -1675,7 +2024,8 @@ export function crearPintor(partida, imagenes = {}) {
                 const letra = P.celda(n, c, f);
                 if (letra !== "T" && letra !== "~") continue;
                 if (oculta(c, f)) continue;
-                if (letra === "T") brillar(g, [251, 146, 60], 26, c * CELDA + 8 - camX, f * CELDA + 1 - camY, 0.42 + 0.1 * Math.sin(reloj * 13 + c));
+                if (letra === "T" && mundo === 6) brillar(g, [94, 234, 212], 26, c * CELDA + 8 - camX, f * CELDA + 6 - camY, 0.4 + 0.08 * Math.sin(reloj * 2.2 + c));
+                else if (letra === "T") brillar(g, [251, 146, 60], 26, c * CELDA + 8 - camX, f * CELDA + 1 - camY, 0.42 + 0.1 * Math.sin(reloj * 13 + c));
                 else if (c % 2 === 0 && P.celda(n, c, f - 1) !== "~") brillar(g, pal.luzTinta || [251, 120, 40], 22, c * CELDA + 16 - camX, f * CELDA + 2 - camY, 0.4 + 0.12 * Math.sin(reloj * 2 + c));
             }
         }
@@ -1690,6 +2040,10 @@ export function crearPintor(partida, imagenes = {}) {
             if (k.c < c0 || k.c > c1 || P.celda(n, k.c, k.f) !== "A") continue;
             brillar(g, k.grupo ? [236, 197, 106] : [169, 191, 230], 14, k.c * CELDA + 8 - camX, k.f * CELDA + 8 - camY, 0.22 + 0.08 * Math.sin(reloj * 5 + k.grupo * Math.PI));
         }
+        for (const e of partida.enemigos) {   // (v214) las aguavivas dan una luz pálida, que late con ellas
+            if (e.vivo && e.activo && e.def.id === "aguaviva") brillar(g, [196, 181, 253], 16, e.x + 6 - camX, e.y + 6 - camY, 0.3 + 0.2 * (e.latido || 0));
+        }
+        for (const r of n.respiraderos) if (r.c >= c0 && r.c <= c1) brillar(g, [94, 234, 212], 12, r.c * CELDA + 8 - camX, (r.f + 1) * CELDA - 4 - camY, 0.3);
         for (const k of partida.cadenas) brillar(g, [251, 146, 60], 30, k.cx + Math.cos(k.angulo) * 30 - camX, k.cy + Math.sin(k.angulo) * 30 - camY, 0.35);
         for (const r of n.reliquias) if (!partida.reliquias.has(r.i) && !oculta(r.c, r.f)) brillar(g, [251, 191, 36], 18, r.c * CELDA + 8 - camX, r.f * CELDA + 8 - camY, 0.4 + 0.15 * Math.sin(reloj * 3));
         if (n.meta && partida.metaAbierta) brillar(g, [253, 186, 116], partida.fase === "meta" ? 60 : 36, n.meta.c * CELDA + 8 - camX, (n.meta.f - 1) * CELDA - camY, partida.fase === "meta" ? 0.8 : 0.4);
@@ -1802,7 +2156,58 @@ export function miniaturaDeMundo(mundo, ancho = 240, alto = 96) {
         pintarRuna(g, 11 * CELDA, alto - 46, 0, true, 9, 0.3);
         pintarRuna(g, 13 * CELDA, alto - 62, 1, true, 9, 0.3);
     }
+    if (mundo === 6) {   // (v214) y el mar: agua hasta media altura, con su superficie que brilla y unas burbujas
+        const superficie = alto - 52;
+        const d = g.createLinearGradient(0, superficie, 0, alto);
+        d.addColorStop(0, "rgba(30, 110, 140, 0.32)");
+        d.addColorStop(1, "rgba(4, 22, 34, 0.55)");
+        g.fillStyle = d;
+        g.fillRect(0, superficie, ancho, alto - superficie);
+        for (let x = 0; x < ancho; x++) px(g, x, superficie + (Math.sin(x * 0.2) > 0.3 ? 0 : 1), 1, 1, "rgba(190, 245, 240, 0.6)");
+        for (let i = 0; i < 7; i++) {
+            const bx = 30 + i * 31;
+            const by = superficie + 10 + ((i * 13) % 30);
+            px(g, bx - 1, by, 1, 1, "#a5f3fc"); px(g, bx + 1, by, 1, 1, "#a5f3fc"); px(g, bx, by - 1, 1, 1, "#a5f3fc"); px(g, bx, by + 1, 1, 1, "#a5f3fc");
+        }
+    }
     g.drawImage(crearLuzDePantalla(mundo, ancho, alto), 0, 0);
+    return l;
+}
+
+// (v214) El paisaje de un mundo, cuadrado, para el fondo de sus cinemáticas (cine.js lo recorta por los lados con
+// object-fit: cover). Abajo, dos filas de suelo con sus adornos (ahí se paran los actores); en el Mar de Abajo, el agua.
+export function escenaDeMundo(mundo, lado = 240) {
+    const pal = PALETAS[mundo];
+    const fondos = crearFondos(mundo, lado);
+    const l = lienzo(lado, lado);
+    const g = l.getContext("2d");
+    g.imageSmoothingEnabled = false;
+    const suelo = lado - 30;
+    const camX = 61 * mundo;   // un pedazo distinto del fondo en cada mundo
+    pintarFondos(g, fondos, camX, lado, suelo + 8, 2);
+    if (pal.oscuridad) {
+        g.fillStyle = `rgba(4, 3, 10, ${pal.oscuridad * 0.7})`;
+        g.fillRect(0, 0, lado, lado);
+        pintarBrillosDeFondo(g, fondos, camX, lado, suelo + 8, 2);
+    }
+    for (let c = 0; c < Math.ceil(lado / CELDA); c++) {
+        pintarCelda(g, "#", c * CELDA, suelo, c, 1, mundo, { arriba: true, abajo: false, izq: false, der: false });
+        pintarCelda(g, "#", c * CELDA, suelo + CELDA, c, 2, mundo, { arriba: false, abajo: false, izq: false, der: false }, 1);
+        if (c % 4 === 1) adornoDeSuelo(g, c * CELDA, suelo - CELDA, c, 0, mundo, pal);
+    }
+    pintarAntorcha(g, 6, suelo - CELDA, 0.3, mundo);
+    pintarAntorcha(g, lado - 22, suelo - CELDA, 0.7, mundo);
+    if (mundo === 6) {   // el agua cubre casi todo: la superficie, arriba, brilla
+        const arriba = Math.round(lado * 0.3);
+        const d = g.createLinearGradient(0, arriba, 0, lado);
+        d.addColorStop(0, "rgba(30, 110, 140, 0.3)");
+        d.addColorStop(1, "rgba(4, 22, 34, 0.5)");
+        g.fillStyle = d;
+        g.fillRect(0, arriba, lado, lado - arriba);
+        for (let x = 0; x < lado; x++) px(g, x, arriba + (Math.sin(x * 0.2) > 0.3 ? 0 : 1), 1, 1, "rgba(190, 245, 240, 0.6)");
+    }
+    pintarAmbiente(g, mundo, camX, lado, lado, 3);
+    g.drawImage(crearLuzDePantalla(mundo, lado, lado), 0, 0);
     return l;
 }
 
