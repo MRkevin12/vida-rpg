@@ -33,7 +33,7 @@ export function tarjetaSenda(estado, puedeJugar, ventaja) {
     return `
         <article class="panel minijuego-tarjeta senda-tarjeta">
             <div class="senda-tarjeta-portada">
-                <img class="senda-portada" data-senda-portada="${Math.min(4, Math.max(1, mundos))}" alt="" />
+                <img class="senda-portada" data-senda-portada="${Math.min(P.MUNDOS.length, Math.max(1, mundos))}" alt="" />
                 <span class="senda-tarjeta-titulo">🏰 La Senda del Reino</span>
             </div>
             <p class="nota">Un juego de plataformas con tu héroe: ${P.MUNDOS.length} mundos, ${P.NIVELES.length} niveles y un jefe al final de cada
@@ -127,6 +127,8 @@ function detalleDelNivel(estado, id, fichas, caido) {
         <section class="panel senda-detalle" aria-label="Nivel elegido">
             <p class="etiqueta">Mundo ${m.numero} · ${n.jefe ? "Jefe" : `Nivel ${n.numero}`}</p>
             <h3 class="senda-detalle-nombre">${n.id} · ${esc(n.nombre)}</h3>
+            ${n.historia ? `<p class="senda-historia">${esc(n.historia)}</p>` : ""}
+            ${n.desenlace && datos?.ganadoEn ? `<p class="senda-historia senda-desenlace">${esc(n.desenlace)}</p>` : ""}
             <p class="mini">${n.jefe
                 ? `☠️ ${P.JEFES[n.jefe].nombre} te espera al final. ${datos?.ganadoEn ? "👑 Ya lo venciste." : ""}`
                 : `◆ Reliquias: <b class="senda-rombos">${rombos(P.reliquiasDe(progreso, id))}</b>`}
@@ -142,16 +144,19 @@ function detalleDelNivel(estado, id, fichas, caido) {
 }
 
 // ===== La tarjeta de entrada a un nivel («MUNDO 1 · 1-1»), sobre el lienzo negro, antes de que se abra el iris =====
-export function entradaDelNivel(nivelId, vidas) {
+// conConsejo: (v213) muestra el consejo del nivel (una mecánica nueva); la tarjeta dura más (clase «larga»).
+export function entradaDelNivel(nivelId, vidas, conConsejo = false) {
     const n = P.POR_ID[nivelId];
     const m = P.mundoDe(n);
     const jefe = n.jefe ? P.JEFES[n.jefe] : null;
+    const consejo = conConsejo && n.consejo;
     return `
-        <div class="senda-entrada" role="status">
+        <div class="senda-entrada ${consejo ? "larga" : ""}" role="status">
             <p class="senda-entrada-mundo">Mundo ${m.numero} · ${esc(m.nombre)}</p>
             <p class="senda-entrada-nivel">${n.jefe ? "Jefe" : n.id}</p>
             <p class="senda-entrada-nombre">${esc(n.nombre)}</p>
             <p class="senda-entrada-pie">${jefe ? `☠️ Te espera ${esc(jefe.nombre)}` : `${icono("corazon")} × ${vidas} · ${icono("reloj")} ${n.tiempo} s`}</p>
+            ${consejo ? `<p class="senda-entrada-consejo">💡 ${esc(n.consejo)}</p>` : ""}
         </div>`;
 }
 
@@ -207,6 +212,7 @@ export function finalDeLaSenda(r, resultado, nivelId, fichas, salio = false) {
         <div class="senda-final ${resultado.gano ? "gano" : "perdio"}">
             <p class="senda-final-titulo">${titulo}</p>
             <h3>${n.id} · ${esc(n.nombre)}</h3>
+            ${resultado.gano && n.desenlace ? `<p class="senda-historia senda-desenlace">${esc(n.desenlace)}</p>` : ""}
             <ul class="senda-final-tabla">${filas}</ul>
             <p class="senda-final-premio">+${r.premio.gemas} 💎 · +${r.premio.xp} XP de ${atributo.icono} ${atributo.nombre}</p>
             ${r.nuevoRecord ? '<p class="senda-final-record">🏅 ¡Nuevo récord!</p>' : ""}

@@ -184,8 +184,10 @@ async function jugarNivel(nivelId) {
     if (juego !== actual) return;   // saliste mientras cargaba
     juego.pintor = crearPintor(partida, imagenes);
     // (v187) La tarjeta de entrada sobre la pantalla negra; al irse, el iris se abre sobre tu héroe.
-    mostrarCapa(vistasSenda.entradaDelNivel(nivelId, partida.vidas), "capa-entrada");
-    introHasta = performance.now() + 1700;
+    // (v213) Si el nivel trae un consejo (una mecánica nueva) y todavía no lo terminas, la tarjeta dura más para leerlo.
+    const conConsejo = Boolean(P.POR_ID[nivelId]?.consejo) && !P.nivelGanado(estado.arcade.plataformas, nivelId);
+    mostrarCapa(vistasSenda.entradaDelNivel(nivelId, partida.vidas, conConsejo), "capa-entrada");
+    introHasta = performance.now() + (conConsejo ? 3400 : 1700);
     pausado = false;
     jefeSonando = false;
     soltarTodo();

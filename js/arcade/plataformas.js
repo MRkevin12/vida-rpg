@@ -56,7 +56,9 @@ export const LETRAS = {
     "I": "hielo (resbala)",
     "-": "tabla: se pisa desde arriba y se atraviesa desde abajo",
     "^": "pinchos",
-    "~": "lava",
+    "~": "lava (en el Mundo 5, tinta del olvido: también quema)",
+    "A": "runa de compás plateada (firme al empezar; se turna con la dorada)",
+    "E": "runa de compás dorada (se turna con la plateada)",
     "%": "pared falsa (se ve como pared, pero se atraviesa)",
     "_": "cuarto escondido (desde afuera se ve como pared; se descubre al cruzar su pared falsa)",
     "T": "antorcha (adorno)",
@@ -70,13 +72,39 @@ export const LETRAS = {
     "k": "Cangrejo acorazado", "v": "Murciélago de cripta", "w": "Arpía de los vientos", "j": "Cieno abisal",
     "t": "Gárgola", "y": "Cristal gélido", "z": "Raíz estranguladora (sale de una urna)", "l": "Ascua errante",
     "r": "Araña tejedora", "x": "Mazo de piedra", "b": "el jefe del mundo",
+    "g": "Grimorio voraz", "h": "Espectro", "i": "Ojo vigía", "c": "Acólito de las Sombras",
 };
 
 // Celdas sólidas: no se atraviesan. "+" (escondido) solo es sólido al golpearlo desde abajo.
-const SOLIDAS = new Set(["#", "=", "B", "?", "!", "*", "$", "u", "I", "U", "G"]);
+// "A" = una runa de compás que en este momento está firme (las apagadas quedan como "."; ver COMPAS).
+const SOLIDAS = new Set(["#", "=", "B", "?", "!", "*", "$", "u", "I", "U", "G", "A"]);
 export const esSolida = (letra) => SOLIDAS.has(letra);
 export const esTabla = (letra) => letra === "-";
 export const esPeligro = (letra) => letra === "^" || letra === "~";
+
+// ===== Las runas de compás (v213, Mundo 5) =====
+// Dos grupos de runas que se turnan, como un reloj: la plateada ("A", grupo 0) y la dorada ("E", grupo 1).
+// Cada grupo está firme «periodo» segundos y un poquito más («solape»): así, cuando una aparece, la otra todavía
+// aguanta un instante y alcanzas a saltar de una a la otra. «aviso» = cuánto antes de apagarse empieza a parpadear.
+//   grupo 0: firme de 0 a periodo + solape · grupo 1: firme de periodo a 2 × periodo + solape (y así, cada 2 × periodo).
+// Cada nivel puede tener su propio ritmo (def.compas = el periodo en segundos).
+export const COMPAS = { periodo: 2, solape: 0.4, aviso: 0.6 };
+
+// Cuánto lleva el grupo en su vuelta: de 0 a 2 × periodo (firme mientras sea menor que periodo + solape).
+function vueltaDeCompas(grupo, t, periodo) {
+    const largo = periodo * 2;
+    return (((t - grupo * periodo) % largo) + largo) % largo;
+}
+
+export function compasFirme(grupo, t, periodo = COMPAS.periodo) {
+    return vueltaDeCompas(grupo, t, periodo) < periodo + COMPAS.solape;
+}
+
+// Para el dibujo: cuántos segundos faltan para que el grupo cambie (se apague si está firme, o aparezca si no).
+export function compasFalta(grupo, t, periodo = COMPAS.periodo) {
+    const v = vueltaDeCompas(grupo, t, periodo);
+    return v < periodo + COMPAS.solape ? periodo + COMPAS.solape - v : periodo * 2 - v;
+}
 
 // Los enemigos: cómo se portan, cuál criatura de la Torre es (su dibujo) y su caja de choques.
 //   pisable: si se vence saltándole encima · fuego: cuántas bolas de fuego aguanta (0 = no le hacen nada)
@@ -95,15 +123,23 @@ export const ENEMIGOS = {
     l: { id: "ascua",      nombre: "Ascua errante",         conducta: "ascua",     velocidad: 0,  pisable: false, fuego: 0, ancho: 10, alto: 10, dibujo: 16 },
     r: { id: "arana",      nombre: "Araña tejedora",        conducta: "arana",     velocidad: 70, pisable: true, fuego: 1, ancho: 14, alto: 12, dibujo: 20 },
     x: { id: "mazo",       nombre: "Mazo de piedra",        conducta: "mazo",      velocidad: 0,  pisable: false, fuego: 0, ancho: 30, alto: 30, dibujo: 32 },
+    // (v213) Las criaturas del Archivo del Olvido (las mismas de la Biblioteca prohibida de la Torre).
+    g: { id: "grimorio",   nombre: "Grimorio voraz",        conducta: "saltador",  velocidad: 70, pisable: true, fuego: 1, ancho: 14, alto: 12, dibujo: 22 },
+    h: { id: "espectro",   nombre: "Espectro",              conducta: "volador",   velocidad: 30, pisable: true, fuego: 1, ancho: 14, alto: 16, dibujo: 24 },
+    i: { id: "ojo",        nombre: "Ojo vigía",             conducta: "torreta",   velocidad: 0,  pisable: true, fuego: 1, ancho: 14, alto: 14, dibujo: 22, disparo: "tinta" },
+    c: { id: "acolito",    nombre: "Acólito de las Sombras", conducta: "caminante", velocidad: 34, pisable: true, fuego: 2, ancho: 12, alto: 18, dibujo: 24, cuidadoso: true },
 };
 
 // Los jefes: uno al final de cada mundo. golpes = cuántos pisotones aguanta.
 export const JEFES = {
     caballero: { id: "caballero", nombre: "Caballero sin Nombre", golpes: 3, ancho: 22, alto: 36, dibujo: 48, fuego: 0.25 },
     golem:     { id: "golem",     nombre: "Gólem de hierro",      golpes: 4, ancho: 30, alto: 40, dibujo: 52, fuego: 0.2 },
-    dragon:    { id: "dragon",    nombre: "Dragón de la tormenta", golpes: 4, ancho: 40, alto: 28, dibujo: 56, fuego: 0.25 },
+    dragon:    { id: "dragon",    nombre: "Dragón de la tormenta", golpes: 4, ancho: 40, alto: 28, dibujo: 56, fuego: 0.25, flota: true },
     demonio:   { id: "demonio",   nombre: "Señor de la Fragua",   golpes: 5, ancho: 32, alto: 42, dibujo: 56, fuego: 0.15 },
+    // (v213) El Archivista: su dibujo es el guardián de la Biblioteca prohibida de la Torre (id "liche").
+    archivista: { id: "liche",    nombre: "El Archivista",        golpes: 5, ancho: 24, alto: 38, dibujo: 52, fuego: 0.2, flota: true },
 };
+// flota: vuela (no le pesa la gravedad) y empieza alto, en la fila 4.
 
 // Los poderes que salen de los bloques rúnicos.
 export const PODERES = {
@@ -134,7 +170,9 @@ export const MUNDOS = [
     { numero: 3, id: "cumbres",   nombre: "Cumbres de la Tormenta", musica: "epica",
       texto: "Hielo, viento y precipicios. Sobre las nubes, el dragón vigila el último paso." },
     { numero: 4, id: "fortaleza", nombre: "Fortaleza de la Llama",  musica: "abismo",
-      texto: "La fortaleza que custodiaba la Llama, tomada por el fuego del abismo. Aquí termina la senda." },
+      texto: "La fortaleza que custodiaba la Llama, tomada por el fuego del abismo. Su trono esconde algo más hondo." },
+    { numero: 5, id: "archivo",   nombre: "El Archivo del Olvido",  musica: "nocturno",
+      texto: "Bajo la fortaleza, estantes sin fin con todo lo que el reino olvidó. La tinta quema y las runas se turnan al compás." },
 ];
 
 // Todos los niveles, en orden. Cada uno: { id: "1-2", mundo, numero, nombre, tiempo, jefe?, arena?, filas }.
@@ -156,6 +194,7 @@ export function prepararNivel(def) {
         id: def.id, mundo: def.mundo, ancho, alto, celdas, inicio: null, meta: null,
         controles: [], reliquias: [], cofres: [], enemigos: [], plataformas: [], derrumbes: [], cadenas: [], jefe: null,
         escondites: [], escondite: {},   // los cuartos escondidos: [["c,f", …]] y, para cada celda, de qué escondite es
+        compases: [], compas: {},        // las runas de compás: [{ c, f, grupo }] y, para cada celda "c,f", su grupo
     };
     filas.forEach((fila, f) => {
         if (fila.length !== ancho) throw new Error(`El nivel ${def.id} tiene la fila ${f} de otro largo (${fila.length} en vez de ${ancho}).`);
@@ -175,6 +214,13 @@ export function prepararNivel(def) {
             }
             else if (letra === ">" || letra === ":" || letra === " ") queda = ".";
             else if (letra === "G") n.cadenas.push({ c, f });
+            else if (letra === "A" || letra === "E") {
+                // Las dos empiezan firmes (al empezar, la dorada todavía está en su «solape»); el motor las turna.
+                const grupo = letra === "A" ? 0 : 1;
+                n.compases.push({ c, f, grupo });
+                n.compas[`${c},${f}`] = grupo;
+                queda = "A";
+            }
             else if (letra === "z") { n.enemigos.push({ letra, c, f }); queda = "U"; }   // la raíz vive en una urna
             else if (letra === "b") { n.jefe = { c, f }; queda = "."; }
             else if (ENEMIGOS[letra]) { n.enemigos.push({ letra, c, f }); queda = "."; }
@@ -418,6 +464,7 @@ export function alcanzable(nivel) {
         if (c < 0 || c >= nivel.ancho) return false;
         if (f < 0) return true;
         if (f >= nivel.alto) return false;
+        if (`${c},${f}` in nivel.compas) return true;   // una runa de compás: a ratos se apaga y se puede cruzar
         const letra = celda(nivel, c, f);
         return !esSolida(letra) && !esPeligro(letra);
     };
@@ -431,6 +478,7 @@ export function alcanzable(nivel) {
         }
     }
     for (const d of nivel.derrumbes) for (let c = d.c; c < d.c + d.ancho; c++) apoyos.add(`${c},${d.f}`);
+    for (const k of nivel.compases) apoyos.add(`${k.c},${k.f}`);   // …y las runas de compás (a ratos están firmes)
     const pisable = (c, f) => {
         if (!libre(c, f) || !libre(c, f - 1) || f + 1 >= nivel.alto) return false;
         const abajo = celda(nivel, c, f + 1);

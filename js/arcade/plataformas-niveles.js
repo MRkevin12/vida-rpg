@@ -415,5 +415,148 @@ const N4_J = nivel({
     },
 });
 
-// Todos, en el orden en que se juegan.
-export const NIVELES_DATOS = [N1_1, N1_2, N1_3, N1_J, N2_1, N2_2, N2_3, N2_J, N3_1, N3_2, N3_3, N3_J, N4_1, N4_2, N4_3, N4_J];
+
+// ===================== Mundo 5: El Archivo del Olvido (v213) =====================
+// Bajo la fortaleza: estantes de libros, tinta que quema («~») y las runas de compás, que se turnan como un reloj:
+// "A" (plateada, firme al empezar) y "E" (dorada). compas = cada cuántos segundos cambian (más chico = más rápido).
+// Grimorios que saltan, espectros, ojos vigía que escupen tinta y acólitos.
+
+const N5_1 = nivel({
+    id: "5-1", mundo: 5, numero: 1, nombre: "La escalera de tinta", tiempo: 300, ancho: 192, compas: 2,
+    consejo: "Las runas de compás se turnan: plateadas y doradas. La que parpadea está por apagarse.",
+    huecos: [[30, 9, "~"], [70, 4, "~"], [104, 16, "~"], [150, 3]],
+    piezas: [
+        bloque(42, 11, 2, 2), bloque(44, 9, 6, 4, "#"),                 // un escalón y el primer estante
+        bloque(54, 0, 8, 2, "#"),                                       // un estante colgado (de ahí baja la araña)
+        bloque(57, 11, 2, 2), bloque(60, 9, 9, 4, "#"),                 // otro estante…
+        escondite(61, 11, 4, 2, 60),                                    // …con un cuarto escondido (se entra por la izquierda)
+        columna(108, 10), columna(116, 10),                             // dos pilares en el lago de tinta
+        bloque(128, 0, 6, 3, "#"),
+        bloque(138, 10, 4, 3),
+        escalera(170, 4), bloque(174, 9, 4, 4), bloque(179, 5, 2, 1),   // la escalera final y la repisa alta
+    ],
+    filas: {
+        2: { 57: "r", 180: "R" },
+        3: { 131: "r" },
+        5: { 112: "R" },
+        7: { 88: "h" },
+        8: { 33: "ooo", 47: "i" },
+        9: { 9: "?!?", 86: "B$B", 92: "+", 126: "?B?", 139: "i", 145: "*" },
+        10: { 18: "ooo", 70: "oooo", 112: "EE" },
+        11: { 30: "AA", 33: "EE", 36: "AA", 61: "oo", 105: "AA" },   // el primer puente de runas, sobre la tinta
+        12: { 2: "S", 5: "T", 12: "T", 16: "c", 24: "g", 63: "R", 78: "T", 80: "C", 82: "T", 90: "g", 96: "c",
+              134: "c", 160: "g", 165: "c", 184: "T", 186: "F" },
+    },
+});
+
+const N5_2 = nivel({
+    id: "5-2", mundo: 5, numero: 2, nombre: "La galería de los ecos", tiempo: 320, ancho: 196, compas: 1.6,
+    consejo: "Aquí el compás va más rápido. En el pasillo, las runas son puertas: pasa cuando se apaguen.",
+    huecos: [[18, 20], [72, 32, "~"]],
+    piezas: [
+        techo(0, 196),
+        bloque(155, 0, 14, 2, "."),                                     // un tragaluz: ahí se puede subir alto
+        bloque(46, 10, 3, 3),
+        bloque(53, 11, 2, 2), bloque(56, 8, 8, 5, "#"),                 // un estante alto…
+        escondite(58, 11, 5, 2, 63),                                    // …con un cuarto escondido (se entra por la derecha)
+        bloque(91, 6, 4, 1, "="),                                       // una repisa sobre la tinta
+        bloque(132, 2, 20, 6, "#"),                                     // el techo bajo del pasillo de las puertas…
+        bloque(136, 8, 1, 5, "A"), bloque(142, 8, 1, 5, "E"), bloque(148, 8, 1, 5, "A"),   // …y sus puertas de runas
+    ],
+    filas: {
+        2: { 115: "r", 157: "R" },
+        3: { 93: "R" },
+        4: { 157: "AA" },                                               // la torre de runas bajo el tragaluz
+        5: { 29: "h" },
+        6: { 24: "ooooo", 86: ":" },
+        7: { 161: "EE" },
+        8: { 75: "ooo", 84: "h", 96: "AA" },
+        9: { 8: "?!?", 28: "EE", 40: "B$B", 47: "i", 108: "?B?" },
+        10: { 22: "EE", 31: "AA", 73: "M", 80: ">", 100: "EE", 158: "AA" },
+        11: { 19: "AA", 25: "AA", 34: "EE", 59: "ooo", 86: "N", 138: "ooo", 144: "ooo" },
+        12: { 2: "S", 5: "T", 11: "T", 15: "c", 51: "g", 59: "R", 66: "T", 68: "C", 70: "T", 112: "c", 118: "c", 124: "g",
+              126: "T", 128: "C", 130: "T", 139: "c", 165: "i", 172: "c", 180: "T", 188: "T", 190: "F" },
+    },
+});
+
+const N5_3 = nivel({
+    id: "5-3", mundo: 5, numero: 3, nombre: "El mar de tinta", tiempo: 340, ancho: 200, compas: 1.8, suelo: "~",
+    consejo: "Solo hay islas de libros sobre la tinta. Las páginas sueltas se deshacen al pisarlas.",
+    piezas: [
+        bloque(0, 13, 14, 2, "#"),                                      // cada isla de libros sobre la tinta
+        bloque(20, 12, 8, 3, "#"),
+        bloque(37, 11, 10, 4, "#"), bloque(42, 7, 5, 4, "#"),           // una isla con una torre de estantes…
+        escondite(43, 9, 3, 2, 42),                                     // …y un cuarto escondido en la torre
+        bloque(59, 12, 6, 3, "#"),
+        columna(72, 9), columna(81, 10),                                // dos pilares bajo el candelabro de fuego
+        bloque(86, 12, 14, 3, "#"),
+        bloque(117, 11, 12, 4, "#"),
+        bloque(136, 5, 6, 1, "="),                                      // la repisa alta
+        bloque(150, 11, 21, 4, "#"),
+        bloque(178, 11, 22, 4, "#"),
+    ],
+    filas: {
+        2: { 138: "R" },
+        3: { 77: "G" },                                                 // el candelabro que gira
+        5: { 106: "R", 131: ":" },
+        6: { 44: "i", 112: "h", 164: "$", 185: "h" },
+        7: { 52: "h", 143: "AA", 160: "+" },
+        8: { 89: "?B?", 102: "oo", 110: "oo", 184: "ooooo" },
+        9: { 7: "?!?", 76: "EE", 146: "EE" },
+        10: { 21: "ooo", 33: "EE", 44: "R", 48: "M", 54: ">", 67: "AA", 105: "DD", 113: "DD", 118: "T", 120: "C", 125: "c", 127: "i",
+              156: "g", 162: "c", 172: "DDDD", 182: "T", 190: "T", 194: "F" },
+        11: { 24: "g", 29: "AA", 61: "C", 63: "T", 90: "c", 95: "g", 101: "DD", 109: "DD", 131: "N" },
+        12: { 2: "S", 5: "T", 11: "c", 15: "DDD" },                    // el primer puente de páginas sueltas
+    },
+});
+
+const N5_J = nivel({
+    id: "5-J", mundo: 5, numero: 4, nombre: "El Archivista", tiempo: 260, ancho: 60,
+    jefe: "archivista", arena: [30, 59],
+    piezas: [techo(0, 60)],
+    filas: {
+        9: { 11: "B!B", 36: "---", 50: "---" },
+        11: { 4: "ooo", 17: "ooo" },
+        12: { 3: "S", 8: "T", 22: "T", 24: "C", 28: "T", 55: "b", 57: "F" },
+    },
+});
+
+
+// ===================== La historia de la Senda (v213) =====================
+// Una minihistoria que se cuenta de a poco: cada nivel tiene su pedacito (se lee en el mapa, antes de jugar)
+// y cada jefe, su desenlace (se lee al vencerlo).
+const HISTORIA = {
+    "1-1": "La Llama del reino se apagó una noche sin viento. Al amanecer, el último Vigía te entrega su farol vacío: «Síguela hasta donde se perdió. Ya nadie más recuerda el camino».",
+    "1-2": "El puente donde cayó el viejo reino sigue en pie a medias. Los soldados de aquella guerra todavía lo vigilan, aunque olvidaron para quién.",
+    "1-3": "Los árboles repiten lo último que oyeron. Entre los susurros se cuela un nombre que no reconoces… y que suena al tuyo.",
+    "1-J": "Un caballero cierra el paso. Su escudo no tiene emblema y su voz no tiene recuerdos: alguien le quitó el nombre.",
+    "2-1": "Las huellas del ladrón de la Llama bajan a la montaña. Los mineros huyeron hace años; sus faroles siguen encendidos, esperando.",
+    "2-2": "Los cristales guardan el reflejo de quien pasó por aquí. En uno ves una figura encapuchada que carga un libro enorme.",
+    "2-3": "Dicen que el pozo no tiene fondo porque alguien olvidó dónde estaba. Baja con cuidado: lo olvidado no avisa.",
+    "2-J": "Los mineros forjaron un guardián para proteger la veta. Ya no recuerda a sus dueños, así que protege la puerta de cualquiera.",
+    "3-1": "Más allá de la mina, la montaña. El hielo conserva pisadas de hace siglos: todas suben y ninguna vuelve.",
+    "3-2": "Las islas de piedra flotan desde que la Llama se apagó. El viento empuja como si quisiera que te rindas.",
+    "3-3": "Un rayo partió la cumbre en dos. Desde la grieta se ve, a lo lejos, una fortaleza que arde.",
+    "3-J": "El dragón no guarda un tesoro: guarda el paso. Fue el último en ver pasar al encapuchado del libro.",
+    "4-1": "La Fortaleza de la Llama, tomada por el fuego del abismo. Los estandartes arden, pero las murallas aún recuerdan a sus defensores.",
+    "4-2": "La lava corre por donde antes corría el agua. Cada piedra que se derrite es un recuerdo que el reino pierde.",
+    "4-3": "En el centro de la fortaleza, el pedestal de la Llama está vacío. Alguien escribió en el suelo, con tinta: «Lo que se olvida, se apaga».",
+    "4-J": "El Señor de la Fragua usó el fuego robado para forjar su trono. Si cae, la Llama volverá a arder… pero ¿quién se la entregó?",
+    "5-1": "La luz de la Llama descubre una escalera bajo la fortaleza. Huele a papel viejo. Abajo, alguien pasa páginas sin parar.",
+    "5-2": "El Archivo guarda todo lo que el reino olvidó: canciones, rostros, promesas. Las runas se encienden al compás de un reloj que nadie ve.",
+    "5-3": "Aquí terminan los recuerdos que nadie quiso guardar: se deshacen en un mar de tinta. Entre las olas flota una página con tu nombre.",
+    "5-J": "El encapuchado del libro. Robó la Llama para que el reino olvidara y así nada volviera a doler. Para él, olvidar es piedad. Para ti, es rendirse.",
+};
+const DESENLACE = {
+    "1-J": "El caballero cae de rodillas y, por un instante, recuerda su nombre. Te lo dice en voz baja antes de desvanecerse.",
+    "2-J": "El gólem se detiene y señala la montaña con su brazo de hierro. El encapuchado se fue por ahí.",
+    "3-J": "El dragón se aparta de la grieta. Del otro lado, la fortaleza en llamas te espera.",
+    "4-J": "La Llama vuelve a arder… y su luz descubre una escalera que baja, muy hondo, bajo la fortaleza.",
+    "5-J": "El libro del Archivista se cierra. Los recuerdos vuelven a sus dueños y, por primera vez en mucho tiempo, el reino dice tu nombre.",
+};
+
+// Todos, en el orden en que se juegan (cada uno con su pedacito de historia).
+export const NIVELES_DATOS = [
+    N1_1, N1_2, N1_3, N1_J, N2_1, N2_2, N2_3, N2_J, N3_1, N3_2, N3_3, N3_J, N4_1, N4_2, N4_3, N4_J,
+    N5_1, N5_2, N5_3, N5_J,
+].map((n) => ({ ...n, historia: HISTORIA[n.id], ...(DESENLACE[n.id] ? { desenlace: DESENLACE[n.id] } : {}) }));

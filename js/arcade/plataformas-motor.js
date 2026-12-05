@@ -139,7 +139,7 @@ function crearJefe(partida, c, f) {
         suelo: (f + 1) * CELDA,   // la altura del piso de la arena (donde pisa el jefe al empezar)
     };
     j.inicio = { x: j.x, y: j.y };
-    if (especie === "dragon") {   // el dragón empieza volando, alto (fila 4)
+    if (def.flota) {   // el dragón y el Archivista empiezan volando, alto (fila 4)
         j.y = 4 * CELDA;
         j.inicio.y = j.y;
     }
@@ -200,6 +200,7 @@ export function paso(partida, entrada, dt = P.PASO) {
         }
         if (partida.tiempo < 60 && partida.tiempo + dt >= 60) partida.sonidos.push("aviso");
         moverPlataformas(partida, dt);
+        moverCompas(partida);
         moverHeroe(partida, entrada, pulso, dt);
         for (const e of partida.enemigos) moverEnemigo(partida, e, dt);
         if (partida.jefe) moverJefe(partida, partida.jefe, dt);
@@ -573,11 +574,41 @@ function ambiente(partida, dt) {
     }
     a.cosa -= dt;
     if (a.cosa <= 0) {
-        const cada = { 1: [11, 8, "ulular"], 2: [2.5, 4, "gota"], 3: [7, 6, "ventisca"], 4: [7, 5, "brasa"] }[partida.mundo];
+        const cada = { 1: [11, 8, "ulular"], 2: [2.5, 4, "gota"], 3: [7, 6, "ventisca"], 4: [7, 5, "brasa"], 5: [8, 6, "susurro"] }[partida.mundo];
         if (cada) {
             partida.sonidos.push(cada[2]);
             a.cosa = cada[0] + Math.random() * cada[1];
         } else a.cosa = 10;
+    }
+}
+
+// ===== Las runas de compás (v213, Mundo 5) =====
+// Cada paso: cada runa se pone firme ("A") o se apaga (".") según el reloj (ver plataformas.js › compasFirme).
+// Una runa que tiene que aparecer donde está tu héroe (o una criatura) espera a que se aparte: si no, quedaría encerrado.
+function moverCompas(partida) {
+    const n = partida.nivel;
+    if (!n.compases.length) return;
+    const periodo = partida.def.compas || P.COMPAS.periodo;
+    const vivos = [partida.heroe, ...partida.enemigos.filter((e) => e.vivo && e.conducta !== "ascua")];
+    let visible = false;
+    for (const k of n.compases) {
+        const firme = P.compasFirme(k.grupo, partida.reloj, periodo);
+        const ahora = P.celda(n, k.c, k.f) === "A";
+        if (!visible && enVista(partida, { x: k.c * CELDA, ancho: CELDA }, 0)) visible = true;
+        if (firme === ahora) continue;
+        if (firme) {
+            const caja = { x: k.c * CELDA + 1, y: k.f * CELDA + 1, ancho: CELDA - 2, alto: CELDA - 2 };
+            if (vivos.some((v) => P.seTocan(v, caja))) continue;   // ocupada: aparece cuando se libere
+            P.ponerCelda(n, k.c, k.f, "A");
+        } else {
+            P.ponerCelda(n, k.c, k.f, ".");
+        }
+    }
+    // Un «tic» de campana cada vez que un grupo se enciende (solo si se ve alguna runa).
+    const vuelta = Math.floor(partida.reloj / periodo);
+    if (vuelta !== partida.vueltaCompas) {
+        if (partida.vueltaCompas !== undefined && visible) partida.sonidos.push("compas");
+        partida.vueltaCompas = vuelta;
     }
 }
 
@@ -808,6 +839,12 @@ function disparar(partida, e, h) {
                                        vy: Math.sin(base + giro) * 105, gravedad: 0, vida: 3, solido: true });
         }
         partida.sonidos.push("hielo");
+    } else if (e.def.disparo === "tinta") {
+        // (v213) El Ojo vigía: una gota de tinta que va directo hacia ti (más lenta que una bola de fuego).
+        const ang = Math.atan2(centroY(h) - y, centroX(h) - x);
+        partida.proyectiles.push({ tipo: "tinta", x: x - 4, y: y - 4, ancho: 8, alto: 8, vx: Math.cos(ang) * 80,
+                                   vy: Math.sin(ang) * 80, gravedad: 0, vida: 4, solido: true });
+        partida.sonidos.push("tinta");
     } else {
         partida.proyectiles.push({ tipo: "bola", x: x - 4, y: y, ancho: 8, alto: 8, vx: e.mira * 95, vy: 0, gravedad: 0, vida: 4, solido: true });
         partida.sonidos.push("fuego");
@@ -927,7 +964,7 @@ function moverDisparos(partida, dt) {
             else { partida.sonidos.push("impacto"); e.golpeEn = partida.reloj; voz(partida, e, "herido"); }   // (el dibujo lo hace destellar)
         }
         const j = partida.jefe;
-        if (b.vida > 0 && j && j.activo && !j.vencido && P.seTocan(b, j)) {
+        if (b.vida > 0 && j && j.activo && !j.vencido && !j.intangible && P.seTocan(b, j)) {
             b.vida = 0;
             chispa(partida, centroX(b), centroY(b), "#fb923c");
             if (j.inmune <= 0) {
@@ -945,12 +982,25 @@ function moverProyectiles(partida, dt) {
     for (const p of partida.proyectiles) {
         p.vida -= dt;
         if (p.aviso > 0) { p.aviso -= dt; continue; }   // los rayos y pilares avisan antes de dañar
+        if (p.busca > 0) {
+            // (v213) Las páginas del Archivista te buscan un rato: giran despacio hacia ti (como mucho 2,2 radianes por segundo).
+            p.busca -= dt;
+            const h = partida.heroe;
+            const rapidez = Math.hypot(p.vx, p.vy);
+            const ahora = Math.atan2(p.vy, p.vx);
+            let giro = Math.atan2(centroY(h) - centroY(p), centroX(h) - centroX(p)) - ahora;
+            giro = Math.atan2(Math.sin(giro), Math.cos(giro));   // el giro más corto (entre −π y π)
+            const nuevo = ahora + Math.max(-2.2 * dt, Math.min(2.2 * dt, giro));
+            p.vx = Math.cos(nuevo) * rapidez;
+            p.vy = Math.sin(nuevo) * rapidez;
+        }
         p.vy += (p.gravedad || 0) * dt;
         p.x += p.vx * dt;
         p.y += p.vy * dt;
         if (p.solido && P.celdasQueToca({ x: p.x + 1, y: p.y + 1, ancho: p.ancho - 2, alto: p.alto - 2 }, n, P.esSolida).length) {
             p.vida = 0;
-            chispa(partida, centroX(p), centroY(p), p.tipo === "esquirla" ? "#bae6fd" : "#fb923c");
+            const color = { esquirla: "#bae6fd", tinta: "#a78bfa", pagina: "#e9dcc0" }[p.tipo] || "#fb923c";
+            chispa(partida, centroX(p), centroY(p), color);
         }
         if (p.y > n.alto * CELDA + 20) p.vida = 0;
     }
@@ -1054,12 +1104,12 @@ function revisarChoques(partida, entrada) {
     for (const p of partida.proyectiles) {
         if (p.aviso > 0 || !P.seTocan(h, { x: p.x + 1, y: p.y + 1, ancho: p.ancho - 2, alto: p.alto - 2 })) continue;
         danarHeroe(partida);
-        if (p.tipo === "bola" || p.tipo === "esquirla" || p.tipo === "roca") p.vida = 0;
+        if (p.tipo === "bola" || p.tipo === "esquirla" || p.tipo === "roca" || p.tipo === "tinta" || p.tipo === "pagina") p.vida = 0;
     }
 
-    // El jefe.
+    // El jefe (el Archivista, mientras se desvanece, no se puede tocar).
     const j = partida.jefe;
-    if (j && j.activo && !j.vencido && P.seTocan(h, j)) {
+    if (j && j.activo && !j.vencido && !j.intangible && P.seTocan(h, j)) {
         const desdeArriba = h.vy > 0 && h.abajoAntes <= j.y + 10;
         if (desdeArriba) {
             h.vy = -(entrada.saltar ? 400 : 340);
@@ -1229,10 +1279,14 @@ function golpearJefe(partida, j) {
         partida.congelar = 0.3;
         partida.fogonazo = 0.35;
         partida.temblor = 0.6;
-        for (let i = 0; i < 14; i++) {   // revienta en ascuas y chispas
+        j.alfa = 1;
+        j.intangible = false;
+        // Revienta en ascuas y chispas (el Archivista, en hojas de papel y tinta).
+        const colores = j.especie === "archivista" ? ["#efe3c4", "#a78bfa"] : ["#fde68a", "#fb923c"];
+        for (let i = 0; i < 14; i++) {
             const a = (i / 14) * Math.PI * 2;
             particula(partida, { tipo: "chispa", x: centroX(j), y: centroY(j), vx: Math.cos(a) * 120, vy: Math.sin(a) * 120 - 60, gravedad: 300,
-                                 vida: 0.8, color: i % 2 ? "#fde68a" : "#fb923c" });
+                                 vida: 0.8, color: colores[i % 2] });
         }
         partida.sonidos.push("descarga");
         partida.avisos.push({ texto: `¡Venciste a ${j.nombre}!`, tipo: "jefe" });
@@ -1243,7 +1297,9 @@ function golpearJefe(partida, j) {
     j.estado = "herido";
     j.t = 0;
     j.vulnerable = false;
-    j.vy = j.especie === "dragon" ? 0 : -260;
+    j.alfa = 1;
+    j.intangible = false;
+    j.vy = j.def.flota ? 0 : -260;
     // (el Señor de la Fragua salta en su sitio: si se alejara, podría caer a la lava)
     j.vx = j.especie === "demonio" ? 0 : (centroX(partida.heroe) < centroX(j) ? 1 : -1) * 90;
 }
@@ -1257,7 +1313,7 @@ function cambiarEstado(j, estado) {
 }
 
 // (v210) Los estados en los que el jefe ataca: al entrar en uno, ruge.
-const ESTADOS_DE_ATAQUE = new Set(["carga", "lanza", "tajo", "salta", "salto", "pilares", "bolas", "rayos", "picado", "despega"]);
+const ESTADOS_DE_ATAQUE = new Set(["carga", "lanza", "tajo", "salta", "salto", "pilares", "bolas", "rayos", "picado", "despega", "paginas", "tinta"]);
 
 function moverJefe(partida, j, dt) {
     const h = partida.heroe;
@@ -1269,7 +1325,8 @@ function moverJefe(partida, j, dt) {
     }
     if (j.vencido) {
         // Cae, se apaga y a los 1,6 s se abre la puerta y el Arco de la Llama.
-        if (j.especie === "dragon") j.y += 60 * dt;
+        if (j.especie === "archivista") j.y -= 24 * dt;   // se eleva despacio mientras se deshace en hojas
+        else if (j.def.flota) j.y += 60 * dt;
         else gravedadJefe(partida, j, dt);
         if (j.t > 1.6 && !partida.metaAbierta) {
             partida.metaAbierta = true;
@@ -1289,7 +1346,7 @@ function moverJefe(partida, j, dt) {
             partida.avisos.push({ texto: j.nombre, tipo: "jefe" });
             cambiarEstado(j, j.especie === "dragon" ? "vuela" : "anda");
         } else {
-            if (j.especie !== "dragon") gravedadJefe(partida, j, dt);
+            if (!j.def.flota) gravedadJefe(partida, j, dt);
             return;
         }
     }
@@ -1303,16 +1360,16 @@ function moverJefe(partida, j, dt) {
     const hacia = centroX(h) < centroX(j) ? -1 : 1;
     if (j.estado === "herido") {
         j.vulnerable = false;
-        if (j.especie === "dragon") {
+        if (j.def.flota) {   // los que vuelan vuelven a subir
             j.y = Math.max(j.inicio.y, j.y - 90 * dt);
-            if (j.t > 0.7) cambiarEstado(j, "vuela");
+            if (j.t > 0.7) cambiarEstado(j, j.especie === "dragon" ? "vuela" : "eleva");
         } else {
             gravedadJefe(partida, j, dt);
             if (j.t > 0.5 && j.enSuelo) { j.vx = 0; cambiarEstado(j, "anda"); }
         }
         return;
     }
-    ({ caballero: caballero, golem: golem, dragon: dragon, demonio: demonio })[j.especie](partida, j, h, hacia, dt);
+    ({ caballero, golem, dragon, demonio, archivista })[j.especie](partida, j, h, hacia, dt);
 }
 
 function gravedadJefe(partida, j, dt) {
@@ -1476,6 +1533,103 @@ function dragon(partida, j, h, hacia, dt) {
     } else if (j.estado === "despega") {
         j.y -= 110 * dt;
         if (j.y <= j.inicio.y) { j.y = j.inicio.y; cambiarEstado(j, "vuela"); }
+    }
+}
+
+// --- (v213) El Archivista: flota leyendo, lanza páginas que te buscan, hace llover tinta del techo y, cada tres ataques,
+//     se desvanece y reaparece en el suelo para escribir en su libro. Mientras escribe, absorto, se le puede pisar ---
+// Estados: anda (flota sobre ti) → paginas → anda → tinta → anda → desvanece → aparece → escribe → eleva → anda…
+// j.alfa (0 a 1) = qué tan visible está (lo usa el dibujo) · j.intangible = no se le puede tocar ni quemar.
+function archivista(partida, j, h, hacia, dt) {
+    const f = furia(j);
+    const n = partida.nivel;
+    j.vulnerable = j.estado === "escribe";
+    j.intangible = false;
+    j.alfa = 1;
+    const altura = j.inicio.y + Math.sin(partida.reloj * 2) * 5;   // al flotar, sube y baja un poco
+    if (j.estado === "anda") {
+        // Se acerca despacio a un punto sobre ti (sin salir de la arena).
+        j.mira = hacia;
+        const meta = Math.max(j.arena.x0 + 4, Math.min(j.arena.x1 - j.ancho - 4, centroX(h) - j.ancho / 2));
+        j.x = acercar(j.x, meta, 38 * f * dt);
+        j.y = acercar(j.y, altura, 60 * dt);
+        if (j.t > 1.5 / f) {
+            j.ciclo += 1;
+            cambiarEstado(j, ["paginas", "tinta", "desvanece"][(j.ciclo - 1) % 3]);
+        }
+    } else if (j.estado === "paginas") {
+        // Arranca páginas de su libro: salen en abanico y te persiguen un poco más de un segundo.
+        j.mira = hacia;
+        j.y = acercar(j.y, altura, 60 * dt);
+        if (j.t >= 0.45 && j.t - dt < 0.45) {
+            const cantidad = j.vida <= 2 ? 5 : 3;
+            const base = Math.atan2(centroY(h) - centroY(j), centroX(h) - centroX(j));
+            for (let i = 0; i < cantidad; i++) {
+                const giro = (i - (cantidad - 1) / 2) * 0.5;
+                partida.proyectiles.push({ tipo: "pagina", x: centroX(j) - 4, y: centroY(j) - 3, ancho: 8, alto: 7,
+                                           vx: Math.cos(base + giro) * 62 * f, vy: Math.sin(base + giro) * 62 * f,
+                                           gravedad: 0, vida: 4.5, busca: 1.1, solido: true });
+            }
+            partida.sonidos.push("pagina");
+        }
+        if (j.t > 1.2) cambiarEstado(j, "anda");
+    } else if (j.estado === "tinta") {
+        // La tinta gotea del techo en columnas: primero se ve la gota y la mancha en el piso (aviso), después cae el chorro.
+        j.y = acercar(j.y, altura, 60 * dt);
+        if (j.t < dt * 1.5) {
+            const base = Math.floor(centroX(h) / CELDA);
+            const techo = 2 * CELDA;
+            for (const desvio of j.vida <= 2 ? [-4, -2, 0, 2, 4] : [-3, 0, 3]) {
+                const x = (base + desvio) * CELDA + 3;
+                if (x < j.arena.x0 || x > j.arena.x1 - 12) continue;
+                partida.proyectiles.push({ tipo: "chorro", x, y: techo, ancho: 10, alto: j.suelo - techo, vx: 0, vy: 0, gravedad: 0,
+                                           aviso: 0.95, vida: 1.5, solido: false });
+            }
+            partida.sonidos.push("gota");
+        }
+        if (j.t >= 0.95 && j.t - dt < 0.95) { partida.sonidos.push("tinta"); partida.temblor = Math.max(partida.temblor, 0.15); }
+        if (j.t > 1.7) cambiarEstado(j, "anda");
+    } else if (j.estado === "desvanece") {
+        j.alfa = Math.max(0, 1 - j.t / 0.5);
+        j.intangible = j.t > 0.2;
+        if (j.t >= 0.5) {
+            // Reaparece en el suelo, a unas 4 celdas de ti (nunca encima), sobre piso firme. El lado lo decide el azar.
+            const fila = Math.floor(j.suelo / CELDA);
+            const columnas = [];
+            for (let c = Math.ceil(j.arena.x0 / CELDA) + 1; c < j.arena.x1 / CELDA - 2; c++) {
+                if (P.esSolida(P.celda(n, c, fila)) && P.esSolida(P.celda(n, c + 1, fila))) columnas.push(c);
+            }
+            const tuya = centroX(h) / CELDA - 1;   // (la columna que dejaría su centro justo sobre ti)
+            const lejos = columnas.filter((c) => Math.abs(c - tuya) >= 3.5);
+            const izquierda = lejos.filter((c) => c < tuya);
+            const derecha = lejos.filter((c) => c > tuya);
+            const lado = izquierda.length && derecha.length ? (partida.azar() < 0.5 ? izquierda : derecha) : izquierda.length ? izquierda : derecha.length ? derecha : columnas;
+            const elegida = lado.reduce((a, b) => (Math.abs(b - tuya) < Math.abs(a - tuya) ? b : a), lado[0] ?? Math.floor(j.x / CELDA));
+            j.x = (elegida + 1) * CELDA - j.ancho / 2;
+            j.y = j.suelo - j.alto;
+            j.mira = centroX(h) < centroX(j) ? -1 : 1;
+            cambiarEstado(j, "aparece");
+            partida.sonidos.push("sellar");
+            chispa(partida, centroX(j), centroY(j), "#a78bfa");
+        }
+    } else if (j.estado === "aparece") {
+        j.alfa = Math.min(1, j.t / 0.35);
+        j.intangible = j.t < 0.15;
+        if (j.t >= 0.35) cambiarEstado(j, "escribe");
+    } else if (j.estado === "escribe") {
+        // Absorto, escribe en su libro (le saltan gotitas de tinta). Con poca vida, escribe más rápido y suelta una página.
+        if (Math.floor(j.t / 0.3) !== Math.floor((j.t - dt) / 0.3)) {
+            particula(partida, { tipo: "chispa", x: centroX(j) + j.mira * 8, y: j.y + 18, vx: j.mira * 20, vy: -40, gravedad: 200, vida: 0.4, color: "#7c3aed" });
+        }
+        if (j.vida <= 2 && j.t >= 0.9 && j.t - dt < 0.9) {
+            partida.proyectiles.push({ tipo: "pagina", x: centroX(j) - 4, y: j.y, ancho: 8, alto: 7, vx: 0, vy: -60,
+                                       gravedad: 0, vida: 4, busca: 1.3, solido: true });
+            partida.sonidos.push("pagina");
+        }
+        if (j.t > 2.2 - 0.12 * (j.def.golpes - j.vida)) cambiarEstado(j, "eleva");
+    } else if (j.estado === "eleva") {
+        j.y -= 110 * dt;
+        if (j.y <= j.inicio.y) { j.y = j.inicio.y; cambiarEstado(j, "anda"); }
     }
 }
 

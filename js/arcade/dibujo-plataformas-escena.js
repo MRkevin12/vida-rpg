@@ -51,6 +51,16 @@ export const PALETAS = {
         tabla: ["#5d5658", "#433d40", "#272325"], lava: ["#fde047", "#fb923c", "#ea580c", "#9a3412", "#5a1a0a"],
         oscuridad: 0.4,
     },
+    5: {   // (v213) El Archivo del Olvido: bóvedas violetas, estantes de madera oscura, lomos de libros y tinta que brilla
+        cielo: ["#05030b", "#0a0716", "#110c22", "#18112e", "#20173a"],
+        lejos: "#18122c", medio: "#110c20", cerca: "#090612", niebla: [96, 76, 150],
+        tierra: ["#33221a", "#22160f", "#4a3224"], borde: ["#c9a35a", "#8a6a36", "#4a3420"],
+        piedra: ["#8c84a4", "#676080", "#48415e", "#2a2539"], ladrillo: ["#5e3d5c", "#462c45", "#1c1020"],
+        tabla: ["#8a6440", "#664828", "#3e2a18"], lava: ["#c9b8ff", "#7c3aed", "#36146e", "#1c0b3a", "#0a0514"],
+        libros: ["#6b2c2c", "#2c4a6e", "#3e5a2c", "#6e5a2a", "#4c2c6e", "#2a5a5a", "#5a3a2a"],
+        luzTinta: [139, 92, 246],
+        oscuridad: 0.5,
+    },
 };
 
 
@@ -548,7 +558,152 @@ function fondoFortaleza(alto, pal) {
     ];
 }
 
-const FONDOS = { 1: fondoAlba, 2: fondoMinas, 3: fondoCumbres, 4: fondoFortaleza };
+// (v213) Un estante de libros del fondo: la caja de madera, sus repisas y los lomos (de colores apagados).
+// apagado = qué tanto se ven los lomos (0 a 1): en los estantes lejanos casi no se distinguen.
+function estanteDeLibros(g, x, pie, ancho, alto, madera, colores, semilla, apagado) {
+    px(g, x, pie - alto, ancho, alto, madera);
+    const repisa = 18;
+    for (let y = pie - alto + 4; y + repisa <= pie; y += repisa) {
+        px(g, x + 2, y, ancho - 4, repisa - 3, "rgba(0, 0, 0, 0.35)");   // el hueco de la repisa, en sombra
+        let bx = x + 3;
+        while (bx < x + ancho - 5) {
+            const w = 2 + Math.floor(ruido(bx, y, semilla) * 3);
+            const h = repisa - 6 - Math.floor(ruido(bx, y, semilla + 1) * 5);
+            if (bx + w > x + ancho - 3) break;
+            if (ruido(bx, y, semilla + 2) > 0.12) {   // a veces falta un libro (o está acostado)
+                g.globalAlpha = apagado;
+                px(g, bx, y + repisa - 3 - h, w, h, colores[Math.floor(ruido(bx, y, semilla + 3) * colores.length)]);
+                g.globalAlpha = 1;
+            }
+            bx += w + (ruido(bx, y, semilla + 4) < 0.15 ? 2 : 0);
+        }
+        px(g, x, y + repisa - 3, ancho, 3, madera);   // la repisa
+    }
+    px(g, x, pie - alto, 2, alto, madera);            // los costados
+    px(g, x + ancho - 2, pie - alto, 2, alto, madera);
+}
+
+// (v213) Un candelabro que cuelga: la cadena, el aro y cinco velas (las llamas van también en «brillo»).
+function candelabro(g, gb, cx, largo) {
+    for (let y = 0; y < largo; y += 3) px(g, cx + (y % 6 ? 0 : -1), y, 2, 2, "#2a2238");
+    px(g, cx - 13, largo, 28, 2, "#3a2e22");
+    px(g, cx - 11, largo + 2, 24, 1, "#241c14");
+    for (let k = 0; k < 5; k++) {
+        const vx = cx - 12 + k * 6;
+        px(g, vx, largo - 5, 2, 5, "#d9ccae");
+        for (const lienzoDe of [g, gb]) {
+            px(lienzoDe, vx, largo - 8, 2, 3, "#fbbf24");
+            px(lienzoDe, vx, largo - 7, 1, 1, "#fff4c2");
+        }
+    }
+    gb.drawImage(halo([251, 191, 90], 26), cx + 1 - 26, largo - 8 - 26);
+}
+
+// (v213) El Archivo del Olvido: la bóveda con sus arcos y rosetones, estantes que se pierden a lo lejos,
+// una galería con candelabros y, adelante, pilas de libros gigantes.
+function fondoArchivo(alto, pal) {
+    const base = alto;
+    // 1. La bóveda: arcos ojivales de piedra oscura y, en dos de ellos, un rosetón por el que entra una luz fría.
+    const [boveda, gv] = capa(alto);
+    const [brilloBoveda, gbv] = capa(alto);
+    const arranque = base - 46;   // donde nacen los arcos
+    for (let k = 0; k < 4; k++) {
+        const x0 = k * 128;
+        for (let i = 0; i < 128; i++) {
+            const u = Math.abs((i / 128) * 2 - 1);
+            const y = Math.round(10 + (arranque - 10) * (1 - Math.sqrt(1 - u)));   // la curva del arco, en punta arriba
+            px(gv, x0 + i, 0, 1, y, "#0a0714");       // la piedra de la bóveda, por encima del arco
+            px(gv, x0 + i, y, 1, 2, "#231a3a");       // el nervio del arco
+            if (ruido(x0 + i, 3) < 0.08) px(gv, x0 + i, y - 6 - Math.floor(ruido(i, k) * 20), 1, 2, "#120e20");   // juntas de las piedras
+        }
+        px(gv, x0 - 5, arranque, 10, base - arranque, "#0c0918");   // la columna
+        px(gv, x0 - 5, arranque, 10, 2, "#231a3a");
+        if (k % 2) {   // el rosetón
+            const cx = x0 + 64;
+            const cy = 58;
+            circulo(gv, cx, cy, 19, "#0a0714");   // el marco de piedra
+            for (const g of [gv, gbv]) {
+                circulo(g, cx, cy, 17, "#1d1638");
+                for (let a = 0; a < 8; a++) {
+                    const ang = (a / 8) * Math.PI * 2;
+                    circulo(g, cx + Math.cos(ang) * 10, cy + Math.sin(ang) * 10, 3, ["#4a3a96", "#6a2f62", "#2f5a8a"][a % 3]);
+                }
+                circulo(g, cx, cy, 4, "#7a64c8");
+                for (let a = 0; a < 8; a++) {
+                    const ang = ((a + 0.5) / 8) * Math.PI * 2;
+                    linea(g, cx, cy, cx + Math.cos(ang) * 17, cy + Math.sin(ang) * 17, 1, "#0a0714");   // el plomo de los vidrios
+                }
+            }
+            gbv.drawImage(halo([150, 120, 235], 46), cx - 46, cy - 46);
+        }
+    }
+    // 2. Estantes lejanos, tan altos que se pierden en la niebla.
+    const [lejos, gl] = capa(alto);
+    for (let i = 0; i < 8; i++) {
+        const ancho = 50 + Math.floor(ruido(i, 11) * 8);
+        estanteDeLibros(gl, i * 64 + 3, base, ancho, 96 + Math.floor(ruido(i, 12) * 40), "#1c1530", pal.libros, 20 + i, 0.16);
+    }
+    bruma(gl, base - 120, 120, pal.niebla, 0.42);
+    // 3. La galería: estantes enteros, una baranda que los cruza, escaleras de mano y dos candelabros.
+    const [medio, gm] = capa(alto);
+    const [brilloMedio, gbm] = capa(alto);
+    for (let i = 0; i < 5; i++) {
+        const ancho = 72 + Math.floor(ruido(i, 21) * 14);
+        const x = i * 102 + 6;
+        estanteDeLibros(gm, x, base, Math.min(ancho, 508 - x), base - 30, pal.medio, pal.libros, 40 + i, 0.26);
+        if (ruido(i, 22) < 0.6) {   // una escalera de mano apoyada
+            const ex = x + 10 + Math.floor(ruido(i, 23) * (ancho - 30));
+            px(gm, ex, base - 90, 1, 90, "#3a2a1c");
+            px(gm, ex + 8, base - 90, 1, 90, "#3a2a1c");
+            for (let y = base - 86; y < base; y += 7) px(gm, ex, y, 9, 1, "#2e2116");
+        }
+    }
+    const baranda = base - 112;
+    px(gm, 0, baranda, ANCHO_FONDO, 4, "#1a1229");
+    px(gm, 0, baranda, ANCHO_FONDO, 1, "#3a2c52");
+    for (let x = 0; x < ANCHO_FONDO; x += 6) px(gm, x, baranda - 12, 2, 12, "#1a1229");
+    px(gm, 0, baranda - 14, ANCHO_FONDO, 2, "#241a36");
+    candelabro(gm, gbm, 128, 54);
+    candelabro(gm, gbm, 384, 40);
+    bruma(gm, base - 70, 70, pal.niebla, 0.3);
+    // 4. Adelante: pilas de libros gigantes y velas gruesas con su cera derramada.
+    const [cerca, gk] = capa(alto);
+    const [brilloCerca, gbk] = capa(alto);
+    const yk = (x) => base - 10 + ondas(x, 0.4, [[4, 2, 0]]);
+    perfil(gk, pal.cerca, base, yk);
+    for (let i = 0; i < 6; i++) {
+        let y = base - 10;
+        const cx = 20 + i * 84 + Math.floor(ruido(i, 31) * 30);
+        const libros = 3 + Math.floor(ruido(i, 32) * 3);
+        for (let k = 0; k < libros; k++) {
+            const w = 28 + Math.floor(ruido(i, 33 + k) * 16);
+            const h = 6 + Math.floor(ruido(i, 40 + k) * 4);
+            const x = cx + Math.floor((ruido(i, 50 + k) - 0.5) * 10) - w / 2;
+            px(gk, x, y - h, w, h, pal.cerca);
+            px(gk, x, y - h, w, 1, "#251c38");     // el canto de arriba, apenas iluminado
+            px(gk, x + w - 3, y - h + 2, 2, h - 3, "#140e22");   // las hojas
+            y -= h;
+        }
+        if (i % 2 === 0) {   // una vela gruesa encima de la pila
+            const vy = y - 14;
+            px(gk, cx - 3, vy, 6, 14, "#1e1828");
+            px(gk, cx - 4, y - 3, 8, 3, "#1e1828");   // la cera derramada
+            for (const g of [gk, gbk]) {
+                px(g, cx - 1, vy - 5, 2, 5, "#fbbf24");
+                px(g, cx - 1, vy - 3, 1, 2, "#fff4c2");
+            }
+            gbk.drawImage(halo([251, 191, 90], 20), cx - 20, vy - 4 - 20);
+        }
+    }
+    return [
+        { lienzo: boveda, factor: 0.03, brillo: brilloBoveda },
+        { lienzo: lejos, factor: 0.1 },
+        { lienzo: medio, factor: 0.24, brillo: brilloMedio },
+        { lienzo: cerca, factor: 0.5, brillo: brilloCerca },
+    ];
+}
+
+const FONDOS = { 1: fondoAlba, 2: fondoMinas, 3: fondoCumbres, 4: fondoFortaleza, 5: fondoArchivo };
 
 export function crearFondos(mundo, alto) {
     const pal = PALETAS[mundo];
@@ -712,6 +867,26 @@ export function pintarAmbiente(g, mundo, camX, ancho, alto, reloj) {
             g.globalAlpha = 0.35;
             px(g, fx, fy, 1, 1, "#8b7d7b");
         }
+    } else if (mundo === 5) {
+        // (v213) Hojas sueltas que caen meciéndose y se dan vuelta (de frente se ven anchas; de canto, finitas).
+        for (let i = 0; i < 9; i++) {
+            const cerca = i < 3;
+            const fy = envolver(ruido(i, 3) * alto + reloj * (cerca ? 13 : 7), alto + 12) - 6;
+            const fx = x(i, Math.sin(reloj * 0.7 + i) * 8, cerca ? 0.9 : 0.45) + Math.sin(reloj * 1.6 + i * 2) * 6;
+            const vuelta = Math.sin(reloj * 2.4 + i * 1.3);
+            const ancho = Math.max(1, Math.round(Math.abs(vuelta) * (cerca ? 5 : 3)));
+            g.globalAlpha = cerca ? 0.75 : 0.4;
+            px(g, fx - Math.floor(ancho / 2), fy, ancho, cerca ? 4 : 3, vuelta > 0 ? "#efe3c4" : "#c9b994");
+            if (cerca && ancho > 2) px(g, fx - Math.floor(ancho / 2) + 1, fy + 1, ancho - 2, 1, "#8a7a5a");   // un renglón escrito
+        }
+        // Polvo dorado que flota en la luz de las velas, y motas de tinta violeta que suben de los charcos.
+        for (let i = 20; i < 34; i++) {
+            const tinta = i >= 29;
+            const fx = x(i, Math.sin(reloj * 0.4 + i) * 3, 0.6) + Math.sin(reloj * 0.9 + i) * 3;
+            const fy = envolver(ruido(i, 3) * alto - reloj * (tinta ? 9 : 3 + ruido(i, 4) * 3), alto);
+            g.globalAlpha = (tinta ? 0.3 : 0.2) + 0.25 * Math.sin(reloj * 2.5 + i);
+            px(g, fx, fy, 1, 1, tinta ? "#a78bfa" : "#fde7b0");
+        }
     }
     g.globalAlpha = 1;
 }
@@ -753,8 +928,16 @@ export function crearLuzDePantalla(mundo, ancho, alto) {
         d.addColorStop(0.5, "rgba(234, 88, 12, 0)");
         g.fillStyle = d;
         g.fillRect(0, 0, ancho, alto);
+    } else if (mundo === 5) {
+        // (v213) La luz fría de los rosetones cae desde arriba, y la tinta tiñe de violeta lo de abajo.
+        const d = g.createLinearGradient(0, 0, 0, alto);
+        d.addColorStop(0, "rgba(150, 128, 235, 0.13)");
+        d.addColorStop(0.45, "rgba(150, 128, 235, 0)");
+        d.addColorStop(1, "rgba(124, 58, 237, 0.1)");
+        g.fillStyle = d;
+        g.fillRect(0, 0, ancho, alto);
     }
-    const fuerza = mundo === 2 ? 0.6 : mundo === 4 ? 0.5 : 0.42;
+    const fuerza = mundo === 2 ? 0.6 : mundo === 4 || mundo === 5 ? 0.5 : 0.42;
     const r = Math.hypot(ancho, alto) / 2;
     const v = g.createRadialGradient(ancho / 2, alto * 0.48, r * 0.42, ancho / 2, alto * 0.48, r * 1.05);
     v.addColorStop(0, "rgba(0, 0, 0, 0)");

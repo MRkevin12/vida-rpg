@@ -4,9 +4,21 @@
 // Al publicar una versión: sube VERSION_APP (igual que VERSION en sw.js) y agrega
 // sus cambios arriba de la lista.
 
-export const VERSION_APP = 212;
+export const VERSION_APP = 213;
 
 export const NOVEDADES = [
+    {
+        version: 213,
+        titulo: "La Senda del Reino: Mundo 5 y una historia que la une",
+        cambios: [
+            "📚 Mundo nuevo: El Archivo del Olvido, bajo la fortaleza. Cuatro niveles: La escalera de tinta, La galería de los ecos, El mar de tinta y el jefe.",
+            "🔔 Runas de compás: bloques plateados y dorados que se turnan al ritmo de un reloj. La que parpadea está por apagarse: salta a la otra a tiempo.",
+            "🖋️ La tinta quema como la lava. Libros que flotan, pilas de hojas que se deshacen, puertas de runas y un candelabro de fuego que gira.",
+            "👁️ Criaturas de la Biblioteca: grimorios que saltan, espectros, ojos vigía que escupen tinta y acólitos.",
+            "🕯️ Jefe nuevo, el Archivista: lanza páginas que te persiguen, hace llover tinta y se desvanece. Solo se le puede pisar mientras escribe en su libro.",
+            "📜 Una minihistoria recorre los 20 niveles: cada uno cuenta un pedacito en el mapa y cada jefe tiene su desenlace al vencerlo.",
+        ],
+    },
     {
         version: 212,
         titulo: "Pantalla bien puesta al girar y al salir de un juego",

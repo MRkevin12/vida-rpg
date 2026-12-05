@@ -42,7 +42,9 @@ export function terminarSenda(estado, nivelId, resultado) {
         celebraciones.push({
             icono: "👑", etiqueta: siguiente ? "¡Mundo superado!" : "¡La Senda del Reino, completa!",
             titulo: mundo.nombre,
-            detalle: siguiente ? `Venciste a ${P.JEFES[def.jefe].nombre}. Se abre: ${siguiente.nombre}.` : `Venciste a ${P.JEFES[def.jefe].nombre}. La Llama vuelve a arder.`,
+            // (v213) Con el desenlace de la minihistoria (lo que pasa al vencer a ese jefe).
+            detalle: [def.desenlace, siguiente ? `Se abre: ${siguiente.nombre}.` : `Venciste a ${P.JEFES[def.jefe].nombre}: la Senda del Reino está completa.`]
+                .filter(Boolean).join(" "),
         });
     }
     if (progreso.nuevas.length && P.reliquiasDe(progresoDe(estado), nivelId).length === P.RELIQUIAS_POR_NIVEL) {

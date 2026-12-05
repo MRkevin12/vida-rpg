@@ -96,6 +96,11 @@ const SONIDOS = {
     ventisca:  { onda: "sine",     volumen: 0.02, notas: [[190, 0, 1.4, 270]], ruido: [[0, 1.5, 350, 0.2, 1700, "bandpass"]] },
     brasa:     { onda: "triangle", volumen: 0.02, notas: [[90, 0, 0.5, 70]], ruido: [[0, 0.4, 1200, 0.12, 600, "lowpass"]] },   // (v211) un crepitar bajo y suave, una sola vez (antes eran 3 chasquidos agudos: sonaban a cascabel)
     bola:      { onda: "sawtooth", volumen: 0.05, notas: [[880, 0, 0.08, 330]], ruido: [[0, 0.08, 3000, 0.12, 900, "bandpass"]] },
+    // (v213) El Archivo del Olvido: todo bajito y grave (suena cada pocos segundos; nada de cascabeles).
+    compas:    { onda: "sine",     volumen: 0.035, notas: [[440, 0, 0.16, 432]] },                          // las runas cambian: un «tom» suave
+    pagina:    { onda: "sine",     volumen: 0.01, notas: [[600, 0, 0.02]], ruido: [[0, 0.07, 3200, 0.09, 5200, "bandpass"], [0.08, 0.06, 3600, 0.06, 5600, "bandpass"]] },
+    tinta:     { onda: "sine",     volumen: 0.07, notas: [[300, 0, 0.2, 90]], ruido: [[0, 0.16, 700, 0.1, 250, "lowpass"]] },   // una gota espesa que cae
+    susurro:   { onda: "sine",     volumen: 0.012, notas: [[180, 0, 1.4, 160]], ruido: [[0, 1.5, 900, 0.07, 1400, "bandpass"]] },
 };
 
 // ===== (v58) Las voces de las criaturas =====

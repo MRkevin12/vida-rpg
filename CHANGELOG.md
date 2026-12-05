@@ -2,6 +2,16 @@
 
 Todas las versiones de Vida RPG. La versión instalada se ve en la app, en Ajustes.
 
+## v213 — La Senda del Reino: Mundo 5 (El Archivo del Olvido) y la minihistoria
+
+- **Mundo 5** (`plataformas-niveles.js`): 5-1 «La escalera de tinta», 5-2 «La galería de los ecos» (pasillo con puertas de runas y torre bajo un tragaluz), 5-3 «El mar de tinta» (`suelo: "~"`, solo islas) y 5-J «El Archivista». Música «nocturno».
+- **Runas de compás** (`A` plateada / `E` dorada): `plataformas.js › COMPAS`, `compasFirme`, `compasFalta`. Cada grupo firme `periodo + solape` (0,4 s) de cada `2 × periodo`; `def.compas` = el periodo del nivel. En la cuadrícula una runa firme es `"A"` (sólida) y una apagada `"."`; el motor (`moverCompas`) las turna y no pone una encima del héroe o de una criatura. `alcanzable` las cuenta como apoyo y como paso libre. Dibujo: `pintarRuna` (parpadea y se raja antes de apagarse; el contorno se enciende antes de aparecer). Sonido «compas».
+- **Criaturas** `g` Grimorio voraz (saltador), `h` Espectro (volador), `i` Ojo vigía (torreta, `disparo: "tinta"`), `c` Acólito (caminante cuidadoso).
+- **Jefe** `archivista` (dibujo «liche», `flota: true`; el dragón también lleva `flota`): anda → páginas (te buscan 1,1 s: `p.busca`, giro máx. 2,2 rad/s) → tinta (chorros del techo con aviso) → desvanece (`j.alfa`, `j.intangible`) → aparece a ≥3,5 celdas → escribe (vulnerable) → eleva.
+- **Dibujo** del Archivo: `PALETAS[5]` (con `libros` y `luzTinta`), `fondoArchivo` (bóveda con rosetones, estantes, galería con candelabros, pilas de libros), hojas que caen, `pintarEstante` (suelo = estantes), candelabros, libros flotantes, pilas de hojas (derrumbes), adornos (libros, tintero, telarañas).
+- **Minihistoria**: `historia` en los 20 niveles y `desenlace` en los 5 jefes (`HISTORIA`/`DESENLACE` en `plataformas-niveles.js`). Se ve en el mapa (`.senda-historia`), en el resultado y en la celebración del jefe. `consejo` (Mundo 5): en la tarjeta de entrada si el nivel no está ganado (dura 3,4 s).
+- Sonidos nuevos: «compas», «pagina», «tinta», «susurro» (ambiente del Archivo).
+
 ## v212 — La pantalla no se descuadra al girar ni al salir de un juego
 
 - Capturas del iPhone: barra de pestañas a media pantalla, franja negra y cabecera invisible tras jugar (Senda en horizontal, volver a vertical). `app-efectos.js › arreglarVistaTrasTeclado`: ahora también corre `reacomodar()` en `orientationchange`, cambio de ancho, `pageshow` y cuando se oculta `#senda`, `#minijuego`, `#torre`, `#voces` o `#cine` (MutationObserver sobre `hidden`). El empujón además llama a `repintar()` (quita y pone `display` de `.cabecera` y `.pestanas`) para obligar a iOS a repintarlas.

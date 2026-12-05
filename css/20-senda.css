@@ -842,3 +842,29 @@
 }
 
 
+
+/* (v213) La minihistoria de la Senda: un pedacito por nivel (en el mapa) y el desenlace de cada jefe. */
+.senda-historia {
+    margin: 2px 0 8px;
+    padding: 6px 10px;
+    border-left: 3px solid rgba(201, 163, 90, 0.75);
+    background: rgba(201, 163, 90, 0.07);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.84rem;
+    font-style: italic;
+    line-height: 1.4;
+    color: #e9dfc6;
+}
+.senda-desenlace { border-left-color: rgba(167, 139, 250, 0.8); background: rgba(167, 139, 250, 0.08); color: #ddd6fe; }
+.senda-final .senda-historia { text-align: left; }
+
+/* El consejo de un nivel con una mecánica nueva: la tarjeta de entrada dura más para que se alcance a leer. */
+.senda-entrada.larga { animation-duration: 3.4s; }
+.senda-entrada-consejo {
+    max-width: 30ch;
+    margin-top: 12px;
+    font-family: system-ui, sans-serif;   /* letra normal: se lee mejor que la de pixel */
+    font-size: 0.9rem;
+    line-height: 1.35;
+    color: #ddd6fe;
+}

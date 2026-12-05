@@ -9292,10 +9292,10 @@ function avanzar(partida, segundos, entrada = {}) {
     for (let i = 0; i < Math.round(segundos / plataformas.PASO); i++) motorSenda.paso(partida, entrada, plataformas.PASO);
 }
 
-prueba("La Senda del Reino: 4 mundos de 4 niveles (3 y un jefe), bien formados", () => {
-    igual(plataformas.MUNDOS.length, 4, "cuatro mundos");
-    igual(plataformas.NIVELES.length, 16, "dieciséis niveles");
-    igual(new Set(plataformas.NIVELES.map((n) => n.id)).size, 16, "sin ids repetidos");
+prueba("La Senda del Reino: 5 mundos de 4 niveles (3 y un jefe), bien formados", () => {
+    igual(plataformas.MUNDOS.length, 5, "cinco mundos (v213: el Archivo del Olvido)");
+    igual(plataformas.NIVELES.length, 20, "veinte niveles");
+    igual(new Set(plataformas.NIVELES.map((n) => n.id)).size, 20, "sin ids repetidos");
     for (const m of plataformas.MUNDOS) {
         const niveles = plataformas.nivelesDelMundo(m.numero);
         igual(niveles.map((n) => n.numero), [1, 2, 3, 4], `mundo ${m.numero}: 3 niveles y el jefe`);
@@ -9320,7 +9320,7 @@ prueba("La Senda del Reino: 4 mundos de 4 niveles (3 y un jefe), bien formados",
             cierto(n.enemigos.length >= 10, `${def.id}: tiene enemigos (${n.enemigos.length})`);
         }
     }
-    igual(plataformas.RELIQUIAS_TOTALES, 36);
+    igual(plataformas.RELIQUIAS_TOTALES, 45);
     debeFallar(() => plataformas.prepararNivel({ id: "mal", filas: ["...", "..", "..."] }), "otro largo");
     debeFallar(() => plataformas.prepararNivel({ id: "mal", filas: ["..Ñ"] }), "Letra desconocida");
 });
@@ -9604,8 +9604,8 @@ prueba("La Senda del Reino: la meta da puntos por el tiempo que sobra; sin vidas
     igual(r.fase, "muriendo", "si se acaba el tiempo, pierdes una vida");
 });
 
-prueba("La Senda del Reino: los 4 jefes atacan, quedan vulnerables, se vencen pisándolos y abren el Arco", () => {
-    for (const id of ["1-J", "2-J", "3-J", "4-J"]) {
+prueba("La Senda del Reino: los 5 jefes atacan, quedan vulnerables, se vencen pisándolos y abren el Arco", () => {
+    for (const id of ["1-J", "2-J", "3-J", "4-J", "5-J"]) {
         const p = motorSenda.crearPartida(id);
         const j = p.jefe;
         p.vidas = 99;
@@ -9675,7 +9675,7 @@ prueba("La Senda del Reino: cada nivel se juega y se dibuja sin errores", () => 
         const m = motorSenda.marcador(p);
         cierto(Number.isFinite(m.puntos) && Number.isFinite(m.tiempo), `${def.id}: el marcador tiene números`);
     }
-    for (const mundo of [1, 2, 3, 4]) igual(dibujoSenda.miniaturaDeMundo(mundo).width, 240, `la portada del mundo ${mundo}`);
+    for (const mundo of [1, 2, 3, 4, 5]) igual(dibujoSenda.miniaturaDeMundo(mundo).width, 240, `la portada del mundo ${mundo}`);
 });
 
 prueba("La Senda del Reino: el progreso (niveles abiertos, reliquias y mejores marcas)", () => {
@@ -9692,7 +9692,8 @@ prueba("La Senda del Reino: el progreso (niveles abiertos, reliquias y mejores m
     for (const id of ["1-2", "1-3", "1-J"]) plataformas.registrarNivel(progreso, id, { gano: true, puntos: 1, reliquias: [] }, dia(0));
     cierto(plataformas.mundoAbierto(progreso, 2) && !plataformas.mundoAbierto(progreso, 3), "vencer al jefe abre el mundo 2");
     igual(plataformas.siguienteNivel("1-J"), "2-1");
-    igual(plataformas.siguienteNivel("4-J"), null, "el último no tiene siguiente");
+    igual(plataformas.siguienteNivel("4-J"), "5-1", "después de la Fortaleza viene el Archivo");
+    igual(plataformas.siguienteNivel("5-J"), null, "el último no tiene siguiente");
     igual(vistasSenda.nivelSugerido(progreso), "2-1", "el mapa sugiere el primero sin terminar");
 });
 
@@ -9757,8 +9758,8 @@ prueba("La Senda del Reino: las pantallas (Arcade, mapa, resultado y marcador)",
     cierto(!arcadeHtml.includes('data-juego="plataformas"'), "no sale como un minijuego cualquiera");
     let mapaHtml = vistasSenda.mapaDeLaSenda(estado, { elegido: null, fichas: 3, caido: false });
     sano(mapaHtml, "el mapa");
-    igual((mapaHtml.match(/data-accion="senda-elegir"/g) || []).length, 16, "16 niveles en el mapa");
-    igual((mapaHtml.match(/senda-nodo[^"]*cerrado/g) || []).length, 15, "al principio, 15 cerrados");
+    igual((mapaHtml.match(/data-accion="senda-elegir"/g) || []).length, 20, "20 niveles en el mapa");
+    igual((mapaHtml.match(/senda-nodo[^"]*cerrado/g) || []).length, 19, "al principio, 19 cerrados");
     cierto(mapaHtml.includes('data-accion="senda-jugar" data-nivel="1-1"'), "se puede jugar el primero");
     estado.arcade.plataformas.niveles["1-1"] = { mejor: 4210, reliquias: [0, 2], tiempo: 96, ganadoEn: hoy(), veces: 1 };
     mapaHtml = vistasSenda.mapaDeLaSenda(estado, { elegido: "1-1", fichas: 0, caido: false });
@@ -9784,13 +9785,13 @@ prueba("La Senda del Reino: los sonidos existen y cada mundo tiene su música (c
     for (const nombre of ["salto", "moneda", "impacto", "fallo", "aviso", "poder", "ladrillo", "bloque", "vidaExtra", "coraza", "fuego",
                           "habilidad", "bola", "retumbo", "graznido", "hielo", "pisar", "patada", "campana", "cofre", "victoria", "critico",
                           "descarga", "logro", "tajo", "carga", "chillido", "rayo", "secreto",
-                          "trueno", "crujido", "gota", "ventisca", "brasa"]) {
+                          "trueno", "crujido", "gota", "ventisca", "brasa", "compas", "pagina", "tinta", "susurro", "sellar"]) {
         cierto(existeSonido(nombre), `existe el sonido «${nombre}»`);
     }
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "misterio" }), "misterio", "en las minas suena «Misterio»");
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "batalla" }), "batalla");
     igual(musicaModulo.pistaDeEscena({ pantalla: "arcade", senda: "misterio", auto: false, elegida: "nocturno" }), "nocturno", "sin música por escena, la tuya");
-    igual(plataformas.MUNDOS.map((m) => m.musica), ["alba", "misterio", "epica", "abismo"]);
+    igual(plataformas.MUNDOS.map((m) => m.musica), ["alba", "misterio", "epica", "abismo", "nocturno"]);
 });
 
 prueba("La Senda del Reino (v210): las criaturas tienen voz y cada mundo su ambiente", () => {
@@ -9881,7 +9882,7 @@ prueba("La Senda del Reino (v187): el escenario — capas con paralaje, lo que b
     lienzo.width = 300;
     lienzo.height = 240;
     const g = lienzo.getContext("2d");
-    for (const mundo of [1, 2, 3, 4]) {
+    for (const mundo of [1, 2, 3, 4, 5]) {
         const fondos = escena.crearFondos(mundo, 240);
         const capas = fondos.capas.filter((c) => c.lienzo);
         cierto(capas.length >= 3, `mundo ${mundo}: al menos 3 capas (${capas.length})`);
@@ -9945,13 +9946,125 @@ prueba("La Senda del Reino (v187): la interfaz — entrada, pausa, marcador por 
     igual((recorrido.match(/senda-recorrido-bandera/g) || []).length, p.controles.length, "una banderita por punto de control");
     const estado = partidaNueva();
     const mapa = vistasSenda.mapaDeLaSenda(estado, { elegido: "1-1", fichas: 1, caido: false });
-    igual((mapa.match(/class="senda-tramo /g) || []).length, 12, "3 tramos de camino por mundo");
+    igual((mapa.match(/class="senda-tramo /g) || []).length, 15, "3 tramos de camino por mundo");
     igual((mapa.match(/data-senda-heroe/g) || []).length, 1, "tu héroe está parado en un solo nivel");
     cierto(mapa.includes("senda-tramo siguiente"), "el tramo que sigue se marca");
     const final = vistasSenda.finalDeLaSenda({ puntos: 4210, premio: { gemas: 10, xp: 7 }, nuevoRecord: false, progreso: { primeraVez: true, nuevas: [0], mejor: true, abre: "1-2" } },
         { gano: true, puntos: 4210, reliquias: [0], tiempo: 96, monedas: 30, enemigos: 8 }, "1-1", 3);
     cierto(final.includes('data-contar="4210"') && final.includes('data-contar="30"'), "los números del resultado cuentan desde 0");
     sano(final, "el resultado con tabla");
+});
+
+// ===== (v213) La Senda del Reino: el Mundo 5 (El Archivo del Olvido) y la minihistoria =====
+
+prueba("La Senda (v213): las runas de compás se turnan, te dejan caer y nunca aparecen encima de nadie", () => {
+    const { compasFirme, compasFalta, COMPAS } = plataformas;
+    // Con periodo 2: la plateada (0) está firme de 0 a 2,4 s; la dorada (1), de 2 a 4,4 s (y así cada 4 s).
+    igual([0, 1, 2.2, 2.5, 3.9, 4.1].map((t) => compasFirme(0, t, 2)), [true, true, true, false, false, true], "la plateada");
+    igual([0.2, 0.5, 1.9, 2.1, 4.3, 4.5].map((t) => compasFirme(1, t, 2)), [true, false, false, true, true, false], "la dorada");
+    cierto([0, 0.7, 1.3, 2.1, 2.9, 3.5].every((t) => compasFirme(0, t, 2) || compasFirme(1, t, 2)), "siempre hay una firme (se alcanza a saltar)");
+    cierto(Math.abs(compasFalta(0, 2.0, 2) - COMPAS.solape) < 1e-9, "falta poco para que la plateada se apague");
+    // En una partida: parado sobre una plateada, a los 2,4 s se apaga y caes.
+    const p = partidaDePrueba({ 10: { 10: "A" }, 12: { 20: "E" } }, { mundo: 5 });
+    igual(p.nivel.compases.map((k) => k.grupo), [0, 1], "dos runas, una de cada grupo");
+    const h = p.heroe;
+    h.x = 10 * plataformas.CELDA + 3;
+    h.y = 10 * plataformas.CELDA - h.alto;
+    avanzar(p, 1.5);
+    cierto(Math.abs(h.y - (10 * plataformas.CELDA - h.alto)) < 1, "mientras está firme, te sostiene");
+    avanzar(p, 1.2);
+    cierto(h.y > 10 * plataformas.CELDA, "al apagarse, caes");
+    // La dorada no aparece encima de tu héroe: espera a que te apartes.
+    const q = partidaDePrueba({ 12: { 14: "E" } }, { mundo: 5 });
+    avanzar(q, 1);
+    igual(plataformas.celda(q.nivel, 14, 12), ".", "a 1 s la dorada está apagada");
+    q.heroe.x = 14 * plataformas.CELDA + 3;
+    q.heroe.y = 13 * plataformas.CELDA - q.heroe.alto;
+    avanzar(q, 1.2);
+    igual(plataformas.celda(q.nivel, 14, 12), ".", "le toca, pero estás ahí: espera");
+    q.heroe.x = 30 * plataformas.CELDA;
+    avanzar(q, 0.05);
+    igual(plataformas.celda(q.nivel, 14, 12), "A", "te apartaste: aparece");
+    cierto(motorSenda.sacarSonidos(q).includes("compas"), "y suena el compás");
+    // La revisión de los niveles las cuenta como algo que se puede pisar y cruzar.
+    const n = plataformas.prepararNivel(nivelDePrueba({ 12: { 20: "AAAA" } }, { sinSuelo: [18, 19, 20, 21, 22, 23, 24, 25], mundo: 5 }));
+    cierto(plataformas.alcanzable(n).meta, "se cruza un pozo por un puente de runas");
+});
+
+prueba("La Senda (v213): el Mundo 5 — tinta, runas, criaturas de la Biblioteca y el Ojo que escupe tinta", () => {
+    const m5 = plataformas.nivelesDelMundo(5);
+    igual(m5.map((n) => n.id), ["5-1", "5-2", "5-3", "5-J"]);
+    igual(plataformas.MUNDOS[4].nombre, "El Archivo del Olvido");
+    for (const def of m5.filter((n) => !n.jefe)) {
+        const n = plataformas.prepararNivel(def);
+        cierto(n.compases.length >= 6, `${def.id}: tiene runas de compás (${n.compases.length})`);
+        cierto(n.compases.some((k) => k.grupo === 0) && n.compases.some((k) => k.grupo === 1), `${def.id}: de los dos colores`);
+        cierto(def.filas.join("").includes("~"), `${def.id}: tiene tinta`);
+        cierto(def.consejo && def.compas > 0, `${def.id}: trae su consejo y su ritmo`);
+        cierto(n.enemigos.filter((e) => "ghic".includes(e.letra)).length >= 6, `${def.id}: con criaturas del Archivo`);
+    }
+    cierto(plataformas.POR_ID["5-2"].compas < plataformas.POR_ID["5-1"].compas, "el compás se acelera");
+    // El Ojo vigía dispara una gota de tinta hacia ti.
+    const p = partidaDePrueba({ 12: { 20: "i" } }, { mundo: 5 });
+    p.heroe.x = 13 * plataformas.CELDA;
+    p.heroe.bendicion = 999;
+    let disparo = false;
+    for (let i = 0; i < 40 && !disparo; i++) { avanzar(p, 0.1); disparo = p.proyectiles.some((x) => x.tipo === "tinta"); }
+    cierto(disparo, "el Ojo vigía escupe tinta");
+    // Las páginas del Archivista te buscan: giran hacia ti.
+    const q = partidaDePrueba({}, { mundo: 5 });
+    q.proyectiles.push({ tipo: "pagina", x: 300, y: 40, ancho: 8, alto: 7, vx: 60, vy: 0, gravedad: 0, vida: 4, busca: 1, solido: true });
+    avanzar(q, 0.4);
+    const pg = q.proyectiles[0];
+    cierto(pg && pg.vx < 60 && pg.vy > 0, "la página gira hacia tu héroe");
+    igual(Math.round(Math.hypot(pg.vx, pg.vy)), 60, "sin cambiar de rapidez");
+});
+
+prueba("La Senda (v213): el Archivista se desvanece, reaparece lejos de ti y solo se le pisa mientras escribe", () => {
+    const p = motorSenda.crearPartida("5-J");
+    const j = p.jefe;
+    p.heroe.bendicion = 999;
+    p.heroe.x = j.arena.x0 + 4 * plataformas.CELDA;
+    avanzar(p, 0.2);
+    cierto(j.activo && j.y < 6 * plataformas.CELDA, "empieza flotando, alto");
+    igual(j.vulnerable, false, "flotando no se le puede pisar");
+    j.estado = "desvanece";
+    j.t = 0;
+    avanzar(p, 0.3);
+    cierto(j.intangible && j.alfa < 0.6, "al desvanecerse no se le puede tocar");
+    avanzar(p, 0.3);
+    igual(j.estado, "aparece", "reaparece");
+    cierto(Math.abs((j.x + j.ancho / 2) - (p.heroe.x + p.heroe.ancho / 2)) >= 3 * plataformas.CELDA, "lejos de tu héroe (nunca encima)");
+    igual(Math.round(j.y + j.alto), j.suelo, "en el suelo");
+    avanzar(p, 0.4);
+    igual([j.estado, j.vulnerable], ["escribe", true], "escribiendo, absorto: ahora sí");
+    avanzar(p, 3);
+    cierto(!j.vulnerable && j.y < j.suelo - j.alto, "termina de escribir y vuelve a subir");
+});
+
+prueba("La Senda (v213): la minihistoria — un pedacito por nivel, el desenlace de cada jefe y el consejo al entrar", () => {
+    for (const n of plataformas.NIVELES) {
+        cierto(typeof n.historia === "string" && n.historia.length >= 40 && n.historia.length <= 260, `${n.id}: tiene su historia`);
+        if (n.jefe) cierto(typeof n.desenlace === "string" && n.desenlace.length >= 30, `${n.id}: tiene su desenlace`);
+        else cierto(!n.desenlace, `${n.id}: solo los jefes tienen desenlace`);
+    }
+    const estado = partidaNueva();
+    const mapa = vistasSenda.mapaDeLaSenda(estado, { elegido: "1-1", fichas: 1, caido: false });
+    cierto(mapa.includes('class="senda-historia"') && mapa.includes("La Llama del reino se apagó"), "el mapa cuenta la historia del nivel elegido");
+    cierto(!mapa.includes("senda-desenlace"), "el desenlace no se adelanta");
+    const conConsejo = vistasSenda.entradaDelNivel("5-1", 3, true);
+    cierto(conConsejo.includes("senda-entrada-consejo") && conConsejo.includes("larga"), "al entrar, el consejo (y la tarjeta dura más)");
+    cierto(!vistasSenda.entradaDelNivel("5-1", 3).includes("senda-entrada-consejo"), "si ya lo terminaste, no");
+    const final = vistasSenda.finalDeLaSenda({ puntos: 9000, premio: { gemas: 10, xp: 7 }, nuevoRecord: false, progreso: { primeraVez: true, nuevas: [], mejor: true, abre: "2-1" } },
+        { gano: true, puntos: 9000, reliquias: [], tiempo: 60, monedas: 3, enemigos: 1 }, "1-J", 2);
+    cierto(final.includes(plataformas.POR_ID["1-J"].desenlace.slice(0, 30)), "al vencer al jefe, se lee el desenlace");
+    for (const id of ["1-1", "1-2", "1-3"]) acciones.terminarSenda(estado, id, { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    const r = acciones.terminarSenda(estado, "1-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    cierto(r.celebraciones.some((c) => c.detalle.includes("recuerda su nombre") && c.detalle.includes("Minas de Cristal")), "la celebración trae el desenlace y lo que se abre");
+    // Vencer al último jefe completa la Senda.
+    for (const n of plataformas.NIVELES.slice(4, 19)) acciones.terminarSenda(estado, n.id, { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    const ultimo = acciones.terminarSenda(estado, "5-J", { gano: true, puntos: 10, reliquias: [], tiempo: 1, monedas: 0, enemigos: 0 });
+    cierto(ultimo.celebraciones.some((c) => c.etiqueta === "¡La Senda del Reino, completa!" && c.detalle.includes("tu nombre")), "el final de la historia");
 });
 
 // ===== Fondo del retrato (v189) =====
